@@ -112,6 +112,9 @@ export const adminResortPayloadSchema = z.object({
   description: trimmedString.default(""),
   highlights: safeStringArraySchema,
   mealPlans: safeStringArraySchema,
+  butlerService: z.enum(["Yes", "No", "Yes (T&C Apply)"]).optional().transform((value) =>
+    value === undefined ? undefined : { available: value !== "No", displayName: value }
+  ),
   curatedMoments: z.array(z.object({
     title: trimmedString.default(""),
     description: trimmedString.default(""),

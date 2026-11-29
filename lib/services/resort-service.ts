@@ -1008,6 +1008,7 @@ export async function saveResort(input: {
   highlights: string[];
   mealPlans: string[];
   curatedMoments?: ResortCuratedMoment[];
+  butlerService?: ResortButlerService;
   seoTitle: string;
   seoDescription: string;
   seoSummary: string;
@@ -1072,6 +1073,7 @@ export async function saveResort(input: {
     const tablePayload = {
       ...basePayload,
       ...(input.curatedMoments !== undefined ? { curated_moments: input.curatedMoments } : {}),
+      ...(input.butlerService !== undefined ? { butler_service: input.butlerService } : {}),
       ...(propertyType !== "liveaboards" && input.mapEmbedUrl !== undefined ? {
         map_embed_url: input.mapEmbedUrl || null,
         latitude: input.latitude ?? null,
