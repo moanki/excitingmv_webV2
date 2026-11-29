@@ -13389,6 +13389,38 @@ select {
   }
 }
 
+/* Equal groups include the seam gap, so -50% lands on the next copy exactly. */
+.home-page .lux-hero__retreat-logos > .hero-logo-track {
+  gap: 0 !important;
+  width: max-content;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+.lux-hero__retreat-logos .hero-logo-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100vw;
+  gap: clamp(1.75rem, 3.8vw, 3.75rem);
+  padding-inline-end: clamp(1.75rem, 3.8vw, 3.75rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .lux-hero__retreat-logos > .hero-logo-track,
+  .home-page .mv2-ticker__track {
+    animation: none !important;
+  }
+
+  .hero-logo-group[aria-hidden="true"],
+  .mv2-ticker__group[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 .chat-message a,
 .admin-chat-bubble a {
   display: inline-flex;
@@ -21736,10 +21768,22 @@ html {
   .mv2-ticker__track {
     display: flex;
     width: max-content;
-    gap: 22px;
+    gap: 0;
     align-items: center;
-    padding: 16px 20px 18px;
+    padding: 16px 0 18px;
     animation: mv2Ticker 28s linear infinite;
+  }
+
+  .mv2-ticker__group {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-around;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100vw;
+    gap: 22px;
+    padding-inline-end: 22px;
   }
 
   .mv2-ticker__item {
