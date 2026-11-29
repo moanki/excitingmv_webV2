@@ -20,7 +20,7 @@ export const resourceLoginSchema = z.object({
   copyright: text, privacyLabel: text, privacyHref: href, termsLabel: text, termsHref: href,
   backdropColor: color, panelColor: color, textColor: color, accentColor: color,
   libraryTitle: label, libraryDescription: text, searchPlaceholder: label,
-  documentLabel: label, resortLabel: label, updatedLabel: label, actionsLabel: label,
+  documentLabel: label, updatedLabel: label, actionsLabel: label,
   previewLabel: label, downloadLabel: label, emptyLabel: label, countLabel: label,
   libraryNote: text, supportPrompt: text, supportLabel: label
 });
@@ -39,7 +39,7 @@ export const defaultResourceLoginContent: ResourceLoginContent = {
   backdropColor: "#f4f6f5", panelColor: "#ffffff", textColor: "#153d40", accentColor: "#08777b",
   libraryTitle: "Partner Resource Library",
   libraryDescription: "Everything you need to know, share and sell our resorts — all in one place.",
-  searchPlaceholder: "Search by resort or document", documentLabel: "Document name", resortLabel: "Resort",
+  searchPlaceholder: "Search by resort or document", documentLabel: "Document name",
   updatedLabel: "Last updated", actionsLabel: "Actions", previewLabel: "Preview document",
   downloadLabel: "Download document", emptyLabel: "No documents found.",
   countLabel: "Showing {count} of {total} documents", libraryNote: "Resources for travel partners",
