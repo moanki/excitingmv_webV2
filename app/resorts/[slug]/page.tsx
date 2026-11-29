@@ -43,12 +43,15 @@ export default async function ResortDetailPage({
   const similarResorts = await listSimilarPublishedResorts(resort.slug, resort.category, 5);
   const villaTypeCount = resort.villaTypeCount ?? resort.roomTypes.length;
   const storyTitle = resort.seoTitle?.trim() || `Discover ${resort.name}`;
+  const butlerServiceText = resort.butlerService.displayName?.trim() || resort.butlerService.description?.trim() || "";
   const butlerServiceLabel =
-    resort.butlerService.available === false
-      ? "Not available"
-      : resort.butlerService.displayName?.trim().toLowerCase() === "yes"
-        ? "Available"
-        : resort.butlerService.displayName?.trim() || resort.butlerService.description?.trim() || "To be confirmed";
+    resort.butlerService.available === false || /^(no|not available|unavailable|none|n\/a)$/i.test(butlerServiceText)
+      ? "No"
+      : /^yes\s*\(t&c apply\)$/i.test(butlerServiceText)
+        ? "Yes (T&C Apply)"
+        : resort.butlerService.available === true || /^(yes|available)\b/i.test(butlerServiceText)
+          ? "Yes"
+          : butlerServiceText || "To be confirmed";
   const brochureUrl = resort.brochurePath
     ? createSupabaseAdminClient().storage.from("resort-brochures").getPublicUrl(resort.brochurePath, {
         download: `${resort.name} Factsheet.pdf`
