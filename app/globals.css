@@ -13395,6 +13395,7 @@ select {
   width: max-content;
   min-width: 0;
   margin-inline: 0;
+  animation-duration: 108s !important;
 }
 
 .lux-hero__retreat-logos .hero-logo-group {
@@ -13405,8 +13406,8 @@ select {
   box-sizing: border-box;
   width: max-content;
   min-width: 100vw;
-  gap: clamp(1.75rem, 3.8vw, 3.75rem);
-  padding-inline-end: clamp(1.75rem, 3.8vw, 3.75rem);
+  gap: 24px;
+  padding-inline-end: 24px;
 }
 
 .chat-message a,
@@ -21759,7 +21760,7 @@ html {
     gap: 0;
     align-items: center;
     padding: 16px 0 18px;
-    animation: mv2Ticker 28s linear infinite;
+    animation: mv2Ticker 56s linear infinite;
   }
 
   .mv2-ticker__group {
@@ -21770,8 +21771,8 @@ html {
     box-sizing: border-box;
     width: max-content;
     min-width: 100vw;
-    gap: 22px;
-    padding-inline-end: 22px;
+    gap: 14px;
+    padding-inline-end: 14px;
   }
 
   .mv2-ticker__item {
