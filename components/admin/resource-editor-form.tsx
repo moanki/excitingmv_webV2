@@ -63,6 +63,12 @@ export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
             <span className="field__label">Description</span>
             <textarea className="admin-textarea" name="description" defaultValue={resource?.description ?? ""} />
           </label>
+          <label className="field"><span className="field__label">Resort</span>
+            <input className="admin-input" name="resortName" defaultValue={resource?.resortName ?? ""} placeholder="Resort name or All resorts" maxLength={180} />
+          </label>
+          <label className="field"><span className="field__label">File size in MB (optional)</span>
+            <input className="admin-input" name="fileSizeMb" type="number" min="0" step="any" defaultValue={resource?.fileSizeBytes == null ? "" : resource.fileSizeBytes / (1024 * 1024)} />
+          </label>
         </div>
         <MediaField
           label="Upload or select document"

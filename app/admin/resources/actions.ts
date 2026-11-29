@@ -19,11 +19,18 @@ export async function saveResourceAction(_: ResourceActionState, formData: FormD
     const title = String(formData.get("title") ?? "").trim();
     const filePath = String(formData.get("filePath") || formData.get("filePathManual") || "").trim();
     if (!title || !filePath) return { error: "Resource name and file are required." };
+    const sizeText = String(formData.get("fileSizeMb") ?? "").trim();
+    const fileSizeBytes = sizeText ? Math.round(Number(sizeText) * 1024 * 1024) : null;
+    if (fileSizeBytes !== null && (!Number.isSafeInteger(fileSizeBytes) || fileSizeBytes < 0)) {
+      return { error: "Enter a valid file size in MB." };
+    }
 
     await saveResource({
       id,
       title,
       filePath,
+      ...(formData.has("resortName") ? { resortName: String(formData.get("resortName") ?? "").trim() } : {}),
+      ...(formData.has("fileSizeMb") ? { fileSizeBytes } : {}),
       description: String(formData.get("description") ?? "").trim(),
       resourceType: String(formData.get("resourceType") ?? "").trim(),
       audienceType: String(formData.get("audienceType") ?? "all_partners") as ResourceAudience,

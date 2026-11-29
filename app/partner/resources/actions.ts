@@ -31,12 +31,13 @@ export async function unlockResourcesAction(
     }
 
     const store = await cookies();
+    const remember = formData.get("rememberChoice") !== "present" || formData.get("rememberAccess") === "on";
     store.set(RESOURCE_ACCESS_COOKIE, createResourceAccessToken(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/partner/resources",
-      maxAge: RESOURCE_ACCESS_MAX_AGE_SECONDS
+      ...(remember ? { maxAge: RESOURCE_ACCESS_MAX_AGE_SECONDS } : {})
     });
 
     revalidatePath("/partner/resources");
