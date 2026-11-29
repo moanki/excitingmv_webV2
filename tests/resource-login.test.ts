@@ -73,7 +73,7 @@ test("login renders the split image and WhatsApp link, and unlocked resources re
   const unlocked = renderToStaticMarkup(React.createElement(exports.ResourceAccessPanel, { ...props, hasAccess: true }));
   assert.doesNotMatch(unlocked, /role="dialog"/);
   assert.match(unlocked, /<table/);
-  assert.match(unlocked, /Test resort/);
+  assert.doesNotMatch(unlocked, /<th>Resort<\/th>|data-label="Resort"|Test resort/);
   assert.match(unlocked, /2.0 MB/);
   assert.match(unlocked, /29 Nov 2026/);
   assert.match(unlocked, /\/partner\/resources\/document\?mode=view/);

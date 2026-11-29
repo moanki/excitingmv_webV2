@@ -89,7 +89,7 @@ export function ResourceLoginForm({ content, library, defaultImage, defaultLogo 
               <details className="te-cta">
                 <summary>Table labels and messages <ChevronDown size={14} aria-hidden="true" /></summary>
                 <div className="te-fields">
-                  {field("documentLabel", "Document column")}{field("resortLabel", "Resort column")}
+                  {field("documentLabel", "Document column")}
                   {field("updatedLabel", "Updated column")}{field("actionsLabel", "Actions column")}
                   {field("emptyLabel", "Empty search message")}{field("countLabel", "Document count text")}
                   {field("libraryNote", "Table footer note")}

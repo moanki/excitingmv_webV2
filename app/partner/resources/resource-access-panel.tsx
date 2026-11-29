@@ -111,12 +111,11 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
     </label>
     <div className="rl-table-shell">
       <table className="rl-table">
-        <thead><tr><th>{c.documentLabel}</th><th>{c.resortLabel}</th><th>{c.updatedLabel}</th><th>{c.actionsLabel}</th></tr></thead>
+        <thead><tr><th>{c.documentLabel}</th><th>{c.updatedLabel}</th><th>{c.actionsLabel}</th></tr></thead>
         <tbody>{filtered.map((resource) => <tr key={resource.id}>
           <td><div className="rl-document"><FileText size={20} aria-hidden="true" /><div><strong>{resource.title}</strong>
             <small>{resource.resourceType}{resource.fileSizeBytes != null ? ` · ${resource.fileSizeBytes >= 1024 * 1024 ? (resource.fileSizeBytes / (1024 * 1024)).toFixed(1) + " MB" : Math.round(resource.fileSizeBytes / 1024) + " KB"}` : ""}</small>
           </div></div></td>
-          <td data-label={c.resortLabel}>{resource.resortName || "—"}</td>
           <td data-label={c.updatedLabel}>{resource.updatedAt && Number.isFinite(Date.parse(resource.updatedAt))
             ? <time dateTime={resource.updatedAt}>{new Date(resource.updatedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}</time> : "—"}</td>
           <td><div className="rl-document-actions">{hasAccess ? <>
