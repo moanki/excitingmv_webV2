@@ -381,8 +381,7 @@ function MobileHomeV2({
     : (displayResorts.length
         ? displayResorts.map((resort) => ({ enabled: true, name: resort.name, imageUrl: "" }))
         : defaultPartnerLogos.map((name) => ({ enabled: true, name, imageUrl: "" })));
-  const logoItems = [...tickerLogos, ...tickerLogos]
-    .slice(0, 12);
+  const logoItems = tickerLogos;
   const activeMarkets = markets.options.filter((market) => market.enabled).slice(0, 4);
   const displayServices = services.items.filter((service) => service.enabled && service.title);
   const displayWhy = whyUs.filter((item) => item.title).slice(0, 4);
@@ -419,6 +418,7 @@ function MobileHomeV2({
         {logoItems.length ? (
           <div className="mv2-ticker" aria-label="Featured retreat logos">
             <div className="mv2-ticker__track">
+              {[0, 1].map((copy) => <span className="mv2-ticker__group" aria-hidden={copy === 1 ? true : undefined} key={copy}>
               {logoItems.map((logo, index) => (
                 <span className="mv2-ticker__item" key={`${logo.name}-${index}`}>
                   {logo.imageUrl ? (
@@ -428,6 +428,7 @@ function MobileHomeV2({
                   )}
                 </span>
               ))}
+              </span>)}
             </div>
           </div>
         ) : null}
@@ -749,8 +750,9 @@ export default async function HomePage() {
           <span />
         </div>
         <div className="lux-hero__retreat-logos" aria-label="Featured retreats">
-          <div>
-            {[...heroLogos.slice(0, 5), ...heroLogos.slice(0, 5)].map((logo, index) => (
+          <div className="hero-logo-track">
+            {[0, 1].map((copy) => <span className="hero-logo-group" aria-hidden={copy === 1 ? true : undefined} key={copy}>
+            {heroLogos.map((logo, index) => (
               <span className={`lux-hero__retreat-logo-frame ${logoScaleClass(logo.name)}`} key={`${logo.name}-${index}`}>
                 {logo.imageUrl ? (
                   <img
@@ -765,6 +767,7 @@ export default async function HomePage() {
                 )}
               </span>
             ))}
+            </span>)}
           </div>
         </div>
       </section>
