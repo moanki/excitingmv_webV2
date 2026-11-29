@@ -36,8 +36,20 @@ test("Villas uses the saved count without changing the accommodation cards", asy
   const page = await exports.default!({ params: Promise.resolve({ slug: resort.slug }) });
   assert.equal(page.props.children[0].props.facts.find((fact: { label: string }) => fact.label === "Villas").value, "To be confirmed");
   const schema = adminResortPayloadSchema.pick({ butlerService: true });
-  for (const [selection, label] of [["Yes", "Available"], ["No", "Not available"], ["Yes (T&C Apply)", "Yes (T&C Apply)"]] as const) {
+  for (const [selection, label] of [["Yes", "Yes"], ["No", "No"], ["Yes (T&C Apply)", "Yes (T&C Apply)"]] as const) {
     resort.butlerService = schema.parse({ butlerService: selection }).butlerService!;
+    const updated = await exports.default!({ params: Promise.resolve({ slug: resort.slug }) });
+    assert.equal(updated.props.children[0].props.facts.find((fact: { label: string }) => fact.label === "Butler Service").value, label);
+  }
+  for (const [saved, label] of [
+    [{ displayName: "Available" }, "Yes"],
+    [{ displayName: "Not available" }, "No"],
+    [{ available: true, displayName: "Yes (Villa Host)" }, "Yes"],
+    [{ available: true }, "Yes"],
+    [{ available: false }, "No"],
+    [{}, "To be confirmed"]
+  ] as const) {
+    resort.butlerService = saved;
     const updated = await exports.default!({ params: Promise.resolve({ slug: resort.slug }) });
     assert.equal(updated.props.children[0].props.facts.find((fact: { label: string }) => fact.label === "Butler Service").value, label);
   }
