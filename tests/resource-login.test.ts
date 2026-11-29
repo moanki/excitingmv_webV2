@@ -79,3 +79,28 @@ test("login renders the split image and WhatsApp link, and unlocked resources re
   assert.match(unlocked, /\/partner\/resources\/document\?mode=view/);
   assert.match(unlocked, /\/partner\/resources\/document\?mode=download/);
 });
+
+test("Team-style resource settings submit every editable value even when advanced panels are closed", () => {
+  const require = createRequire(import.meta.url);
+  const exports: Record<string, any> = {};
+  const modules: Record<string, any> = {
+    react: { ...React, useActionState: () => [undefined, "/save", false] },
+    "next/link": { default: ({ children, ...props }: any) => React.createElement("a", props, children) },
+    "@/components/admin/action-feedback": { ActionMessage: () => null },
+    "@/components/media-field": { MediaField: ({ inputName, value }: any) => React.createElement("input", { name: inputName, value, type: "hidden" }) },
+    "@/lib/image-urls": { optimizedImageUrl: (url: string) => url },
+    "./actions": { saveResourceLoginAction() {} }
+  };
+  const source = readFileSync(new URL("../app/admin/settings/resources-login/form.tsx", import.meta.url), "utf8");
+  runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText,
+    { exports, require: (name: string) => modules[name] ?? require(name) });
+  const html = renderToStaticMarkup(React.createElement(exports.ResourceLoginForm, {
+    content: defaultResourceLoginContent, library: [], defaultImage: "https://example.com/island.jpg", defaultLogo: "https://example.com/logo.png"
+  }));
+  for (const key of Object.keys(defaultResourceLoginContent)) assert.ok(html.includes(`name="${key}"`), key);
+  assert.match(html, /class="te-save-bar"/);
+  assert.match(html, /Password labels and messages/);
+  assert.match(html, /Table labels and messages/);
+  assert.doesNotMatch(html, /<details[^>]* open/);
+  assert.match(html, /island\.jpg/);
+});

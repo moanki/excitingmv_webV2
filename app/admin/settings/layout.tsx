@@ -12,6 +12,7 @@ const sections = [
   { label: "Footer", href: "/admin/settings/footer", icon: PanelBottom },
   { label: "WhatsApp", href: "/admin/settings/whatsapp", icon: MessageCircle },
   { label: "Team", href: "/admin/settings/team", icon: Contact },
+  { label: "Resources Login", href: "/admin/settings/resources-login", icon: KeyRound },
   { label: "Primary Markets", href: "/admin/settings/markets", icon: Globe2 },
   { label: "Notifications", href: "/admin/settings/notifications", icon: Bell },
   { label: "Admin Login", href: "/admin/settings/admin-login", icon: KeyRound }

@@ -12,7 +12,7 @@ export async function saveResourceLoginAction(_: ActionState, formData: FormData
     const content = resourceLoginSchema.parse({ ...input, rememberEnabled: formData.get("rememberEnabled") === "on" });
     const publish = formData.get("intent") === "publish";
     await saveSiteSettingDraft(resourceLoginKey, defaultResourceLoginContent, content, publish);
-    revalidatePath("/admin/resource-permissions/login-page");
+    revalidatePath("/admin/settings/resources-login");
     if (publish) revalidatePath("/partner/resources");
     return { message: publish ? "Resources login page published." : "Resources login page draft saved." };
   } catch (error) {
