@@ -419,8 +419,8 @@ function MobileHomeV2({
           <div className="mv2-ticker" aria-label="Featured retreat logos">
             <div className="mv2-ticker__track">
               {[0, 1].map((copy) => <span className="mv2-ticker__group" aria-hidden={copy === 1 ? true : undefined} key={copy}>
-              {logoItems.map((logo, index) => (
-                <span className="mv2-ticker__item" key={`${logo.name}-${index}`}>
+              {[...logoItems, ...logoItems].map((logo, index) => (
+                <span className="mv2-ticker__item" aria-hidden={index >= logoItems.length ? true : undefined} key={`${logo.name}-${index}`}>
                   {logo.imageUrl ? (
                     <img src={optimizedImageUrl(logo.imageUrl, { width: 260, height: 120, quality: 94, resize: "contain" })} alt={logo.name || "Featured retreat"} />
                   ) : (
@@ -752,8 +752,8 @@ export default async function HomePage() {
         <div className="lux-hero__retreat-logos" aria-label="Featured retreats">
           <div className="hero-logo-track">
             {[0, 1].map((copy) => <span className="hero-logo-group" aria-hidden={copy === 1 ? true : undefined} key={copy}>
-            {heroLogos.map((logo, index) => (
-              <span className={`lux-hero__retreat-logo-frame ${logoScaleClass(logo.name)}`} key={`${logo.name}-${index}`}>
+            {[...heroLogos, ...heroLogos].map((logo, index) => (
+              <span className={`lux-hero__retreat-logo-frame ${logoScaleClass(logo.name)}`} aria-hidden={index >= heroLogos.length ? true : undefined} key={`${logo.name}-${index}`}>
                 {logo.imageUrl ? (
                   <img
                     src={optimizedImageUrl(logo.imageUrl, { width: 360, height: 160, quality: 96, resize: "contain" })}
