@@ -669,6 +669,12 @@ export function ResortEditor({
   const [descriptionValue, setDescriptionValue] = useState(resort.description ?? resort.summary ?? "");
   const [highlightsValue, setHighlightsValue] = useState((resort.highlights ?? []).join("\n"));
   const [mealPlansValue, setMealPlansValue] = useState((resort.mealPlans ?? []).join("\n"));
+  const [butlerService, setButlerService] = useState(() => {
+    if (resort.butlerService?.available === false) return "No";
+    const name = resort.butlerService?.displayName?.trim() ?? "";
+    if (name === "Yes (T&C Apply)") return name;
+    return /^(yes|available)$/i.test(name) ? "Yes" : "";
+  });
   const [curatedMoments, setCuratedMoments] = useState<EditableCuratedMoment[]>(resort.curatedMoments ?? []);
   const [seoTitle, setSeoTitle] = useState(resort.seoTitle ?? resort.name ?? "");
   const [seoDescription, setSeoDescription] = useState(resort.seoDescription ?? resort.summary ?? "");
@@ -1077,6 +1083,18 @@ export function ResortEditor({
                 onChange={(event) => setMealPlansValue(event.target.value)}
                 placeholder="One meal plan per line"
               />
+            </label>
+            <label className="field">
+              <span className="field__label">Butler Service</span>
+              <select className="admin-select" name="butlerService" value={butlerService} onChange={(event) => setButlerService(event.target.value)}>
+                <option value="">{resort.butlerService?.displayName || resort.butlerService?.description
+                  ? `Keep current: ${resort.butlerService.displayName || resort.butlerService.description}`
+                  : "Not set — select an option"}</option>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+                <option value="Yes (T&C Apply)">Yes (T&amp;C Apply)</option>
+              </select>
+              <span className="field__help">Shown in the summary facts on the property page.</span>
             </label>
             <div className="field field--full">
               <span className="field__label">Curated Moments</span>

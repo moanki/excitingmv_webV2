@@ -268,6 +268,7 @@ export async function saveResortAction(_: ActionState, formData: FormData) {
       description: String(formData.get("description") ?? "").trim(),
       highlights: splitLines(String(formData.get("highlights") ?? "")),
       mealPlans: splitLines(String(formData.get("mealPlans") ?? "")),
+      butlerService: String(formData.get("butlerService") ?? "").trim() || undefined,
       curatedMoments,
       seoTitle: String(formData.get("seoTitle") ?? name).trim(),
       seoDescription: String(formData.get("seoDescription") ?? "").trim(),

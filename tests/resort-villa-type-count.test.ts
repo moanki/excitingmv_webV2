@@ -35,6 +35,20 @@ test("Villas uses the saved count without changing the accommodation cards", asy
   rooms.splice(0);
   const page = await exports.default!({ params: Promise.resolve({ slug: resort.slug }) });
   assert.equal(page.props.children[0].props.facts.find((fact: { label: string }) => fact.label === "Villas").value, "To be confirmed");
+  const schema = adminResortPayloadSchema.pick({ butlerService: true });
+  for (const [selection, label] of [["Yes", "Available"], ["No", "Not available"], ["Yes (T&C Apply)", "Yes (T&C Apply)"]] as const) {
+    resort.butlerService = schema.parse({ butlerService: selection }).butlerService!;
+    const updated = await exports.default!({ params: Promise.resolve({ slug: resort.slug }) });
+    assert.equal(updated.props.children[0].props.facts.find((fact: { label: string }) => fact.label === "Butler Service").value, label);
+  }
+});
+
+test("Butler Service preserves unedited values and rejects unsupported selections", () => {
+  const schema = adminResortPayloadSchema.pick({ butlerService: true });
+  assert.equal(schema.parse({}).butlerService, undefined);
+  for (const selection of ["Maybe", "", false, { available: true }]) {
+    assert.equal(schema.safeParse({ butlerService: selection }).success, false);
+  }
 });
 
 test("admin count accepts an explicit integer or clears to automatic", () => {
