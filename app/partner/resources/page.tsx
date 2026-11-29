@@ -1,45 +1,35 @@
 import { ResourceAccessPanel } from "@/app/partner/resources/resource-access-panel";
 import { hasResourceAccessSession } from "@/lib/partner-resource-access";
 import { listPublishedResources } from "@/lib/services/resource-service";
+import { getResourceLoginContent, getCatalogueContent, getNavbarContent, getWhatsAppSettings } from "@/lib/site-content";
+import "./resource-library.css";
 
 export default async function PartnerResourcesPage({
   searchParams
 }: {
   searchParams: Promise<{ access?: string }>;
 }) {
-  const [resources, hasAccess, params] = await Promise.all([
+  const [resources, hasAccess, params, { content: login }, { content: catalogue }, { content: navbar }, { content: whatsApp }] = await Promise.all([
     listPublishedResources(),
     hasResourceAccessSession(),
-    searchParams
+    searchParams,
+    getResourceLoginContent(),
+    getCatalogueContent("resorts"),
+    getNavbarContent(),
+    getWhatsAppSettings()
   ]);
 
-  const safeResources = resources.map(({ id, title, description, resourceType, audienceType }) => ({
+  const safeResources = resources.map(({ id, title, description, resourceType, audienceType, resortName, fileSizeBytes, updatedAt }) => ({
     id,
     title,
     description,
     resourceType,
-    audienceType
+    audienceType, resortName, fileSizeBytes, updatedAt
   }));
   const openOnLoad = !hasAccess && (!params.access || params.access === "required");
 
-  return (
-    <section className="partner-resources-page">
-      <div className="partner-resources-hero">
-        <p className="eyebrow">Resources</p>
-        <h1 className="section-title">Rates, offers, kits, and collateral.</h1>
-        <p>
-          Enter the password provided by our team to unlock the shared partner resource library.
-        </p>
-      </div>
-
-      {!hasAccess ? (
-        <div className="partner-resource-locked-state" aria-live="polite">
-          <strong>Resources are locked.</strong>
-          <span>Unlock access to view and download protected files.</span>
-        </div>
-      ) : null}
-
-      <ResourceAccessPanel resources={safeResources} hasAccess={hasAccess} openOnLoad={openOnLoad} />
-    </section>
-  );
+  const contactUrl = login.whatsappNumber ? `https://wa.me/${login.whatsappNumber.replace(/\D/g, "")}` : whatsApp.link;
+  return <ResourceAccessPanel resources={safeResources} hasAccess={hasAccess} openOnLoad={openOnLoad}
+    content={{ ...login, imageUrl: login.imageUrl || catalogue.heroImageUrl, logoUrl: login.logoUrl || navbar.whiteLogoUrl || navbar.primaryLogoUrl }}
+    contactUrl={contactUrl} />;
 }

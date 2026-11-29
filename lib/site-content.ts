@@ -6,6 +6,7 @@ import { normalizeHomepageWhyUs } from "@/lib/homepage-why-us";
 import { newestAwardsFirst } from "@/lib/homepage-awards";
 import { defaultPolicies, normalizeSitePolicy, type PolicyId } from "@/lib/site-policies";
 import { defaultFooterSocialMedia, footerSocialMediaKey } from "@/lib/footer-social-media";
+import { defaultResourceLoginContent, resourceLoginKey, resourceLoginSchema } from "@/lib/resource-login-content";
 
 function supabaseStorageUrl(path: string) {
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -1469,6 +1470,11 @@ export async function getFooterContent(mode: "draft" | "published" = "published"
     ...entry,
     content: normalizeFooterContent(entry.content)
   };
+}
+
+export async function getResourceLoginContent(mode: "draft" | "published" = "published") {
+  const entry = await getSiteSettingMode(resourceLoginKey, defaultResourceLoginContent, mode);
+  return { ...entry, content: resourceLoginSchema.parse({ ...defaultResourceLoginContent, ...entry.content }) };
 }
 
 export async function getFooterSocialMedia(mode: "draft" | "published" = "published") {

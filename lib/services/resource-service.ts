@@ -13,6 +13,9 @@ export type ResourceRecord = {
   status: PublishStatus;
   sortOrder: number;
   createdAt?: string;
+  resortName?: string;
+  fileSizeBytes?: number | null;
+  updatedAt?: string;
 };
 
 type ResourceRow = {
@@ -25,6 +28,9 @@ type ResourceRow = {
   status: PublishStatus;
   sort_order: number;
   created_at: string;
+  resort_name: string;
+  file_size_bytes: number | null;
+  updated_at: string | null;
 };
 
 function fallbackResources(): ResourceRecord[] {
@@ -50,7 +56,10 @@ function mapResourceRow(row: ResourceRow): ResourceRecord {
     audienceType: row.audience_type,
     status: row.status,
     sortOrder: row.sort_order,
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    resortName: row.resort_name ?? "",
+    fileSizeBytes: row.file_size_bytes,
+    updatedAt: row.updated_at ?? undefined
   };
 }
 
@@ -58,7 +67,7 @@ async function queryResources() {
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("resources")
-    .select("id,title,description,file_path,resource_type,audience_type,status,sort_order,created_at")
+    .select("id,title,description,file_path,resource_type,audience_type,status,sort_order,created_at,resort_name,file_size_bytes,updated_at")
     .order("sort_order")
     .limit(200);
   if (error) throw error;
@@ -139,6 +148,8 @@ export async function saveResource(input: {
   audienceType: ResourceAudience;
   status: PublishStatus;
   sortOrder: number;
+  resortName?: string;
+  fileSizeBytes?: number | null;
 }) {
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("resources").upsert({
@@ -149,7 +160,10 @@ export async function saveResource(input: {
     resource_type: input.resourceType,
     audience_type: input.audienceType,
     status: input.status,
-    sort_order: input.sortOrder
+    sort_order: input.sortOrder,
+    ...(input.resortName !== undefined ? { resort_name: input.resortName } : {}),
+    ...(input.fileSizeBytes !== undefined ? { file_size_bytes: input.fileSizeBytes } : {}),
+    updated_at: new Date().toISOString()
   });
 
   if (error) {
