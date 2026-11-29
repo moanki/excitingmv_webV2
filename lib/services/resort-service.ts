@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sampleResorts } from "@/lib/sample-data";
+import { normalizeRoomSizeLabel } from "@/lib/room-size-label";
 import { getHomepageFeaturedResortsSetting } from "@/lib/site-content";
 import type { PublishStatus, ResortCuratedMoment, ResortRoomSummary, ResortSummary } from "@/lib/types";
 
@@ -425,7 +426,7 @@ function mapRoom(row: RoomRow, mediaRows: MediaRow[], resortHeroImageUrl = ""): 
     seoDescription,
     photoUrl: getRoomImage(row.id, mediaRows, resortHeroImageUrl),
     sortOrder: row.sort_order ?? 0,
-    sizeLabel: normalizeText(row.size_label),
+    sizeLabel: normalizeRoomSizeLabel(row.size_label),
     maxOccupancy: row.max_occupancy ?? null,
     bedType: normalizeText(row.bed_type),
     viewLabel,
@@ -1131,7 +1132,7 @@ export async function saveResort(input: {
       resort_id: data.id,
       name: room.name.trim(),
       short_description: room.description.trim() || null,
-      size_label: room.sizeLabel?.trim() || null,
+      size_label: normalizeRoomSizeLabel(room.sizeLabel) || null,
       max_occupancy: room.maxOccupancy ?? null,
       bed_type: room.bedType?.trim() || null,
       features: [
