@@ -12,9 +12,9 @@ html body:not(.admin-body) .partner-layout:has(.resource-library-page) > .dashbo
 .rl-table th { padding: 16px 18px; text-align: left; font-weight: 500; background: color-mix(in srgb, var(--rl-accent) 7%, var(--rl-panel)); }
 .rl-table td { padding: 16px 18px; border-top: 1px solid #e4ecea; vertical-align: middle; }
 .rl-table th:first-child { width: 40%; }
-.rl-table th:last-child { width: 300px; }
+.rl-table th:last-child { width: 360px; }
 .rl-document { display: flex; align-items: center; gap: 14px; }
-.rl-document > svg { flex-shrink: 0; color: var(--rl-accent); }
+.rl-document > svg { box-sizing: content-box; flex-shrink: 0; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--rl-accent) 7%, var(--rl-panel)); color: var(--rl-accent); }
 .rl-document strong { display: block; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 .rl-document small { display: block; margin-top: 4px; font-size: 11px; }
 .rl-document-actions { display: flex; gap: 10px; }
@@ -52,6 +52,9 @@ html body:not(.admin-body) .partner-layout:has(.resource-library-page) > .dashbo
 .rl-error { margin: 0; color: #9e2424; font-size: 13px; line-height: 1.6; }
 .resource-library-page :is(a, button, input):focus-visible { outline: 2px solid var(--rl-accent); outline-offset: 3px; }
 .rl-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 851px) {
+  .rl-document-actions :is(a, button) { white-space: nowrap; }
+}
 @media (max-width: 850px) {
   .rl-table thead { display: none; }
   .rl-table, .rl-table tbody { display: block; }
