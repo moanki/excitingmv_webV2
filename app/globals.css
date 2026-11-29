@@ -13409,18 +13409,6 @@ select {
   padding-inline-end: clamp(1.75rem, 3.8vw, 3.75rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-page .lux-hero__retreat-logos > .hero-logo-track,
-  .home-page .mv2-ticker__track {
-    animation: none !important;
-  }
-
-  .hero-logo-group[aria-hidden="true"],
-  .mv2-ticker__group[aria-hidden="true"] {
-    display: none;
-  }
-}
-
 .chat-message a,
 .admin-chat-bubble a {
   display: inline-flex;
