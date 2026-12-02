@@ -12,13 +12,13 @@ export function InlineSpinner() {
   return <span className="admin-button-spinner" aria-hidden="true" />;
 }
 
-export function ActionMessage({ state }: { state: ActionState }) {
+export function ActionMessage({ state, notify = true }: { state: ActionState; notify?: boolean }) {
   const router = useRouter();
   const { finishLatestAction } = useAdminActionFeedback();
   const handledState = useRef<ActionState>(undefined);
 
   useEffect(() => {
-    if (!state || handledState.current === state) return;
+    if (!notify || !state || handledState.current === state) return;
     handledState.current = state;
     if (state?.error) {
       finishLatestAction({ title: state.error, status: "error" });
@@ -26,7 +26,7 @@ export function ActionMessage({ state }: { state: ActionState }) {
       finishLatestAction({ title: state.message, status: "success" });
       router.refresh();
     }
-  }, [finishLatestAction, router, state]);
+  }, [finishLatestAction, notify, router, state]);
 
   if (state?.error) return <p className="admin-alert admin-alert--error" role="alert" data-admin-feedback-handled="true">{state.error}</p>;
   if (state?.message) return <p className="admin-alert admin-alert--success" role="status" data-admin-feedback-handled="true">{state.message}</p>;
@@ -40,6 +40,7 @@ type SubmitButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children
   variant?: "primary" | "secondary" | "danger" | "icon";
   feedbackTitle?: string;
   feedbackMessage?: string;
+  notifyPending?: boolean;
 };
 
 export function SubmitButton({ idleLabel, pendingLabel, icon, variant = "primary", className = "", feedbackTitle, feedbackMessage, ...props }: SubmitButtonProps) {
@@ -89,7 +90,23 @@ export function ActionForm({
   feedbackTitle?: string;
   feedbackMessage?: string;
 }) {
-  const [state, formAction] = useActionState(action, undefined);
+  const { startAction, finishAction, dismissAction } = useAdminActionFeedback();
+  const [state, formAction] = useActionState(async (previous: ActionState, formData: FormData) => {
+    const id = startAction({ title: feedbackTitle || pendingLabel || `${ariaLabel || idleLabel || "Working"}...`, message: feedbackMessage });
+    let result: ActionState;
+    try {
+      result = await action(previous, formData);
+    } catch {
+      result = { error: "The action could not be completed. Please try again." };
+    }
+    // A deleted row can unmount before ActionMessage gets to run its effect.
+    if (result?.error || result?.message) {
+      finishAction(id, { title: result.error || result.message!, status: result.error ? "error" : "success" });
+    } else {
+      dismissAction(id);
+    }
+    return result;
+  }, undefined);
 
   return (
     <form
@@ -111,8 +128,9 @@ export function ActionForm({
         disabled={disabled}
         feedbackTitle={feedbackTitle}
         feedbackMessage={feedbackMessage}
+        notifyPending={false}
       />
-      <ActionMessage state={state} />
+      <ActionMessage state={state} notify={false} />
     </form>
   );
 }

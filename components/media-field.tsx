@@ -30,6 +30,7 @@ type MediaFieldProps = {
   helper?: string;
   onChange?: (url: string) => void;
   folder?: string;
+  uploadOnly?: boolean;
 };
 
 const MAX_UPLOAD_SIZE = 50 * 1024 * 1024;
@@ -78,7 +79,8 @@ export function MediaField({
   library = [],
   helper,
   onChange,
-  folder = "media-library/general"
+  folder = "media-library/general",
+  uploadOnly = false
 }: MediaFieldProps) {
   const { finishAction, notifyError, startAction, updateAction } = useAdminActionFeedback();
   const inputId = useId();
@@ -90,7 +92,7 @@ export function MediaField({
   const [urlDraft, setUrlDraft] = useState(value);
   const [urlError, setUrlError] = useState("");
   const [mode, setMode] = useState<"upload" | "library" | "url">("upload");
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(uploadOnly);
   const [visibleCount, setVisibleCount] = useState(6);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -233,7 +235,7 @@ export function MediaField({
           className="admin-btn admin-btn--ghost"
           onClick={() => setExpanded((current) => !current)}
         >
-          {expanded ? "Hide media tools" : selectedUrl ? "Change media" : "Upload or select"}
+          {expanded ? "Hide media tools" : selectedUrl ? "Change media" : uploadOnly ? "Upload document" : "Upload or select"}
         </button>
       </div>
 
@@ -251,7 +253,7 @@ export function MediaField({
         </div>
       ) : null}
 
-      {expanded ? (
+      {expanded && !uploadOnly ? (
         <div className="media-field-modes">
           <button
             type="button"

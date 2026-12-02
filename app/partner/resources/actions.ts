@@ -22,8 +22,8 @@ export async function unlockResourcesAction(
   const password = String(formData.get("resourcePassword") ?? "").trim();
 
   try {
-    const isValid = await validateActiveResourcePassword(password);
-    if (!isValid) {
+    const grant = await validateActiveResourcePassword(password);
+    if (!grant) {
       return {
         ok: false,
         error: "Incorrect password. Please check the password provided by our team."
@@ -32,7 +32,7 @@ export async function unlockResourcesAction(
 
     const store = await cookies();
     const remember = formData.get("rememberChoice") !== "present" || formData.get("rememberAccess") === "on";
-    store.set(RESOURCE_ACCESS_COOKIE, createResourceAccessToken(), {
+    store.set(RESOURCE_ACCESS_COOKIE, createResourceAccessToken(grant), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

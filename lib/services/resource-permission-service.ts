@@ -1,5 +1,5 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 export type ResourcePermissionStatus = "active" | "disabled";
@@ -285,9 +285,20 @@ export async function validateActiveResourcePassword(password: string) {
     }
 
     if (await verifyResourcePassword(candidate, hash)) {
-      return true;
+      return { agentId: agent.id, passwordVersion: createHash("sha256").update(hash).digest("hex") };
     }
   }
 
   return false;
+}
+
+export async function getActiveResourceGrant(agentId: string, passwordVersion: string) {
+  const supabase = createSupabaseAdminClient();
+  const { data: agent, error } = await supabase.from("agents").select("status,notes").eq("id", agentId).maybeSingle();
+  if (error) throw error;
+  const hash = resourcePasswordHashFromNotes(agent?.notes);
+  if (agent?.status !== "approved" || !hash || createHash("sha256").update(hash).digest("hex") !== passwordVersion) return null;
+  const { data: assignments, error: assignmentError } = await supabase.from("protected_resources").select("resource_id").eq("agent_id", agentId);
+  if (assignmentError) throw assignmentError;
+  return { agentId, resourceIds: (assignments ?? []).map((item) => item.resource_id as string) };
 }

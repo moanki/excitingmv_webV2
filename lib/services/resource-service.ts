@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { samplePartnerResources } from "@/lib/sample-data";
-import { SITE_ASSET_BUCKET } from "@/lib/storage/site-assets";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { getResourceAccessSession } from "@/lib/partner-resource-access";
+import { ensurePrivateResourceBucket, legacyPublicResourcePath, resourceStoragePath, signedResourceFile, RESOURCE_FILE_BUCKET } from "@/lib/storage/resource-files";
 import type { PublishStatus, ResourceAudience } from "@/lib/types";
 
 export type ResourceRecord = {
@@ -33,19 +34,6 @@ type ResourceRow = {
   updated_at: string | null;
 };
 
-function fallbackResources(): ResourceRecord[] {
-  return samplePartnerResources.map((item, index) => ({
-    id: `sample-${index}`,
-    title: item.title,
-    description: "",
-    filePath: "#",
-    resourceType: item.kind,
-    audienceType: item.audience,
-    status: item.status,
-    sortOrder: index
-  }));
-}
-
 function mapResourceRow(row: ResourceRow): ResourceRecord {
   return {
     id: row.id,
@@ -75,21 +63,39 @@ async function queryResources() {
 }
 
 export async function listAdminResources() {
-  return queryResources();
+  await requireAdmin();
+  const resources = await queryResources();
+  // Existing uploads used the public media bucket. Keep their IDs and permissions while moving the files.
+  for (const resource of resources) {
+    const oldPath = legacyPublicResourcePath(resource.filePath);
+    if (!oldPath) continue;
+    const supabase = await ensurePrivateResourceBucket();
+    const path = `files/${resource.id}.${oldPath.split(".").pop()}`;
+    const copy = await supabase.storage.from("site-assets").copy(oldPath, path, { destinationBucket: RESOURCE_FILE_BUCKET });
+    if (copy.error && !/already exists|duplicate/i.test(copy.error.message)) throw copy.error;
+    const updated = await supabase.from("resources").update({ file_path: path }).eq("file_path", resource.filePath).select("id");
+    if (updated.error || !updated.data?.length) throw updated.error || new Error("Document changed during protection. Please retry.");
+    const removed = await supabase.storage.from("site-assets").remove([oldPath]);
+    if (removed.error) {
+      await supabase.from("resources").update({ file_path: resource.filePath }).in("id", updated.data.map((row) => row.id));
+      throw new Error("Could not remove the public document copy. Please retry.");
+    }
+    for (const row of resources) if (row.filePath === resource.filePath && row !== resource) row.filePath = path;
+    resource.filePath = path;
+  }
+  return resources;
 }
 
 export async function listResources() {
-  try {
-    const resources = await queryResources();
-    return resources.length ? resources : fallbackResources();
-  } catch {
-    return fallbackResources();
-  }
+  return listPublishedResources();
 }
 
 export async function listPublishedResources() {
-  const resources = await listResources();
-  return resources.filter((resource) => resource.status === "published");
+  const session = await getResourceAccessSession();
+  if (!session) return [];
+  const resources = await queryResources();
+  return resources.filter((resource) => resource.status === "published" &&
+    (resource.audienceType === "all_partners" || session.resourceIds.includes(resource.id)));
 }
 
 export async function getPublishedResource(id: string) {
@@ -97,46 +103,8 @@ export async function getPublishedResource(id: string) {
   return resources.find((resource) => resource.id === id) ?? null;
 }
 
-function storagePathFromResourceUrl(url: string) {
-  try {
-    const parsed = new URL(url);
-    const publicMarker = `/object/public/${SITE_ASSET_BUCKET}/`;
-    const signedMarker = `/object/sign/${SITE_ASSET_BUCKET}/`;
-    const marker = parsed.pathname.includes(publicMarker) ? publicMarker : signedMarker;
-    const index = parsed.pathname.indexOf(marker);
-
-    if (index === -1) {
-      return "";
-    }
-
-    return decodeURIComponent(parsed.pathname.slice(index + marker.length));
-  } catch {
-    return "";
-  }
-}
-
 export async function createProtectedResourceUrl(resource: ResourceRecord, mode: "view" | "download") {
-  if (!resource.filePath || resource.filePath === "#") {
-    return "#";
-  }
-
-  const storagePath = storagePathFromResourceUrl(resource.filePath);
-  if (!storagePath) {
-    return resource.filePath;
-  }
-
-  const supabase = createSupabaseAdminClient();
-  const signed = await supabase.storage.from(SITE_ASSET_BUCKET).createSignedUrl(
-    storagePath,
-    60 * 5,
-    mode === "download" ? { download: resource.title } : undefined
-  );
-
-  if (signed.error || !signed.data?.signedUrl) {
-    throw new Error(signed.error?.message ?? "Failed to create protected resource link.");
-  }
-
-  return signed.data.signedUrl;
+  return signedResourceFile(resource.filePath, mode === "download" ? resource.title : undefined);
 }
 
 export async function saveResource(input: {
@@ -156,7 +124,7 @@ export async function saveResource(input: {
     id: input.id,
     title: input.title,
     description: input.description,
-    file_path: input.filePath,
+    file_path: resourceStoragePath(input.filePath),
     resource_type: input.resourceType,
     audience_type: input.audienceType,
     status: input.status,
