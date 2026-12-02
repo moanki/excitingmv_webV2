@@ -70,6 +70,7 @@ test("login renders the split image and WhatsApp link, and unlocked resources re
   assert.match(locked, /island\.jpg/);
   assert.match(locked, /href="https:\/\/wa.me\/9601234567"/);
   assert.match(locked, /name="rememberAccess"/);
+  assert.doesNotMatch(locked, /Resort guide|<table|2.0 MB|\/partner\/resources\/document/);
   const unlocked = renderToStaticMarkup(React.createElement(exports.ResourceAccessPanel, { ...props, hasAccess: true }));
   assert.doesNotMatch(unlocked, /role="dialog"/);
   assert.match(unlocked, /<table/);

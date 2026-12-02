@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminJson } from "@/lib/auth/require-admin";
+import { createSignedResourceUpload, uploadResourceFile } from "@/lib/storage/resource-files";
 import {
   compressExistingSiteImages,
   createSignedSiteAssetUpload,
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
     }
 
     try {
-      const publicUrl = await uploadSiteAsset(upload, folder, "full", { originalName: originalName || upload.name });
+      const publicUrl = folder === "partner-resources" ? await uploadResourceFile(upload)
+        : await uploadSiteAsset(upload, folder, "full", { originalName: originalName || upload.name });
       return NextResponse.json({
         ok: true,
         data: {
@@ -91,7 +93,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const data = await createSignedSiteAssetUpload(filename, contentType, folder, originalName);
+    const data = folder === "partner-resources" ? await createSignedResourceUpload(filename, contentType)
+      : await createSignedSiteAssetUpload(filename, contentType, folder, originalName);
     return NextResponse.json({ ok: true, data });
   } catch (error) {
     console.error("Signed media upload preparation failed", { filename, contentType, folder, error });

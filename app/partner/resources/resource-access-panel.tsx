@@ -52,7 +52,7 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        setIsModalOpen(false);
+        router.replace("/");
         return;
       }
 
@@ -86,7 +86,7 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
       document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, router]);
 
   function requestAccess() {
     if (!hasAccess) {
@@ -95,7 +95,8 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
   }
 
   const needle = query.trim().toLocaleLowerCase();
-  const filtered = resources.filter((resource) => [resource.title, resource.resortName, resource.description].join(" ").toLocaleLowerCase().includes(needle));
+  const visibleResources = hasAccess ? resources : [];
+  const filtered = visibleResources.filter((resource) => [resource.title, resource.resortName, resource.description].join(" ").toLocaleLowerCase().includes(needle));
   const theme = {
     "--rl-backdrop": c.backdropColor, "--rl-panel": c.panelColor,
     "--rl-ink": c.textColor, "--rl-accent": c.accentColor
@@ -103,7 +104,7 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
   const copyright = c.copyright.replaceAll("{year}", String(new Date().getFullYear()));
 
   return <main className="resource-library-page" style={theme}>
-    <header className="rl-heading"><h1>{c.libraryTitle}</h1><p>{c.libraryDescription}</p></header>
+    {hasAccess && <><header className="rl-heading"><h1>{c.libraryTitle}</h1><p>{c.libraryDescription}</p></header>
     <label className="rl-search">
       <Search size={18} aria-hidden="true" />
       <span className="rl-sr-only">{c.searchPlaceholder}</span>
@@ -130,11 +131,11 @@ export function ResourceAccessPanel({ resources, hasAccess, openOnLoad, content:
       {!filtered.length && <p className="rl-empty" role="status">{c.emptyLabel}</p>}
       <div className="rl-table-footer"><span aria-live="polite">{c.countLabel.replaceAll("{count}", String(filtered.length)).replaceAll("{total}", String(resources.length))}</span><span>{c.libraryNote}</span></div>
     </div>
-    <footer className="rl-library-footer"><span>{c.supportPrompt} <a href={contactUrl} target="_blank" rel="noopener noreferrer">{c.supportLabel}</a></span><span>{copyright}</span></footer>
-    {isModalOpen && <div className="rl-backdrop" role="presentation" onMouseDown={() => setIsModalOpen(false)}>
+    <footer className="rl-library-footer"><span>{c.supportPrompt} <a href={contactUrl} target="_blank" rel="noopener noreferrer">{c.supportLabel}</a></span><span>{copyright}</span></footer></>}
+    {isModalOpen && !hasAccess && <div className="rl-backdrop" role="presentation" onMouseDown={() => router.replace("/")}>
       <div className="rl-login" role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-describedby={c.description ? descriptionId : undefined} ref={modalRef} onMouseDown={(event) => event.stopPropagation()}>
-        <button className="rl-close" type="button" aria-label={c.closeLabel} onClick={() => setIsModalOpen(false)}><X size={20} aria-hidden="true" /></button>
+        <button className="rl-close" type="button" aria-label={c.closeLabel} onClick={() => router.replace("/")}><X size={20} aria-hidden="true" /></button>
         <div className="rl-photo">
           {c.imageUrl && <img className="rl-photo__image" src={c.imageUrl} alt={c.imageAlt} />}
           {c.logoUrl && <img className="rl-photo__logo" src={c.logoUrl} alt={c.logoAlt} />}

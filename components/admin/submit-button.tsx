@@ -11,6 +11,7 @@ type SubmitButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children
   icon?: ReactNode;
   feedbackTitle?: string;
   feedbackMessage?: string;
+  notifyPending?: boolean;
 };
 
 function pendingTitle(pendingLabel: string, idleLabel: string, ariaLabel: unknown) {
@@ -20,13 +21,14 @@ function pendingTitle(pendingLabel: string, idleLabel: string, ariaLabel: unknow
   return `${label}...`;
 }
 
-export function SubmitButton({ idleLabel, pendingLabel, icon, feedbackTitle, feedbackMessage, className = "admin-btn admin-btn--primary", ...props }: SubmitButtonProps) {
+export function SubmitButton({ idleLabel, pendingLabel, icon, feedbackTitle, feedbackMessage, notifyPending = true, className = "admin-btn admin-btn--primary", ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus();
   const { dismissAction, startAction } = useAdminActionFeedback();
   const actionId = useRef<string | null>(null);
   const ariaLabel = props["aria-label"];
 
   useEffect(() => {
+    if (!notifyPending) return;
     if (pending && !actionId.current) {
       actionId.current = startAction({
         title: feedbackTitle || pendingTitle(pendingLabel, idleLabel, ariaLabel),
@@ -41,7 +43,7 @@ export function SubmitButton({ idleLabel, pendingLabel, icon, feedbackTitle, fee
       const timer = setTimeout(() => dismissAction(completedId), 5000);
       return () => clearTimeout(timer);
     }
-  }, [ariaLabel, dismissAction, feedbackMessage, feedbackTitle, idleLabel, pending, pendingLabel, startAction]);
+  }, [ariaLabel, dismissAction, feedbackMessage, feedbackTitle, idleLabel, notifyPending, pending, pendingLabel, startAction]);
 
   return (
     <button
