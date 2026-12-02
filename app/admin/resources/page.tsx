@@ -11,7 +11,13 @@ export default async function AdminResourcesPage() {
 
   return (
     <section className="stack">
-      <ResourceLibraryTable resources={resources} />
+      {resources.length ? (
+        <ResourceLibraryTable resources={resources} />
+      ) : (
+        <div className="empty-state">
+          <strong>No resources uploaded yet.</strong>
+        </div>
+      )}
     </section>
   );
 }
