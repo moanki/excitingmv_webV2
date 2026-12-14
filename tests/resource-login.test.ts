@@ -48,7 +48,7 @@ test("remember me controls cookie persistence while the existing access token li
   assert.equal(setCookies.length, 3);
 });
 
-test("login renders the split image and WhatsApp link, and unlocked resources render a document table", () => {
+test("public documents and partner login share one page; private documents stay hidden until access", () => {
   const require = createRequire(import.meta.url);
   const exports: Record<string, any> = {};
   const modules: Record<string, any> = {
@@ -62,18 +62,23 @@ test("login renders the split image and WhatsApp link, and unlocked resources re
     { exports, require: (name: string) => modules[name] ?? require(name) });
   const props = {
     content: { ...defaultResourceLoginContent, imageUrl: "https://example.com/island.jpg" },
-    resources: [{ id: "document", title: "Resort guide", description: "", resourceType: "PDF", audienceType: "all_partners", resortName: "Test resort", updatedAt: "2026-11-29T00:00:00Z", fileSizeBytes: 2097152 }],
-    contactUrl: "https://wa.me/9601234567", hasAccess: false, openOnLoad: true
+    publicResources: [{ id: "public", title: "Public guide", description: "", resourceType: "PDF", resortName: "", updatedAt: "2026-11-29T00:00:00Z", fileSizeBytes: 2097152 }],
+    partnerResources: [],
+    contactUrl: "https://wa.me/9601234567", hasAccess: false
   };
   const locked = renderToStaticMarkup(React.createElement(exports.ResourceAccessPanel, props));
-  assert.match(locked, /role="dialog"/);
+  assert.doesNotMatch(locked, /role="dialog"/);
+  assert.match(locked, /Public guide/);
+  assert.match(locked, /Log in to see partner resources and documents/);
+  assert.match(locked, /\/partner\/resources\/public\?mode=download/);
   assert.match(locked, /island\.jpg/);
   assert.match(locked, /href="https:\/\/wa.me\/9601234567"/);
   assert.match(locked, /name="rememberAccess"/);
-  assert.doesNotMatch(locked, /Resort guide|<table|2.0 MB|\/partner\/resources\/document/);
-  const unlocked = renderToStaticMarkup(React.createElement(exports.ResourceAccessPanel, { ...props, hasAccess: true }));
+  assert.doesNotMatch(locked, /Private contract/);
+  const unlocked = renderToStaticMarkup(React.createElement(exports.ResourceAccessPanel, { ...props, hasAccess: true,
+    partnerResources: [{ id: "document", title: "Private contract", description: "", resourceType: "PDF", resortName: "Test resort", updatedAt: "2026-11-29T00:00:00Z", fileSizeBytes: 2097152 }] }));
   assert.doesNotMatch(unlocked, /role="dialog"/);
-  assert.match(unlocked, /<table/);
+  assert.match(unlocked, /Private contract/);
   assert.doesNotMatch(unlocked, /<th>Resort<\/th>|data-label="Resort"|Test resort/);
   assert.match(unlocked, /2.0 MB/);
   assert.match(unlocked, /29 Nov 2026/);

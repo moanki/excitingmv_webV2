@@ -1,6 +1,6 @@
 import { ResourceAccessPanel } from "@/app/partner/resources/resource-access-panel";
 import { hasResourceAccessSession } from "@/lib/partner-resource-access";
-import { listPublishedResources } from "@/lib/services/resource-service";
+import { listPublicResources, listPublishedResources } from "@/lib/services/resource-service";
 import { getResourceLoginContent, getCatalogueContent, getNavbarContent, getWhatsAppSettings } from "@/lib/site-content";
 import "./resource-library.css";
 
@@ -12,19 +12,16 @@ export default async function PartnerResourcesPage() {
     getNavbarContent(),
     getWhatsAppSettings()
   ]);
-  const resources = hasAccess ? await listPublishedResources() : [];
-
-  const safeResources = resources.map(({ id, title, description, resourceType, audienceType, resortName, fileSizeBytes, updatedAt }) => ({
-    id,
-    title,
-    description,
-    resourceType,
-    audienceType, resortName, fileSizeBytes, updatedAt
+  const [publicResources, partnerResources] = await Promise.all([
+    listPublicResources(),
+    hasAccess ? listPublishedResources() : Promise.resolve([])
+  ]);
+  const safeResources = (resources: typeof publicResources) => resources.map(({ id, title, description, resourceType, resortName, fileSizeBytes, updatedAt }) => ({
+    id, title, description, resourceType, resortName, fileSizeBytes, updatedAt
   }));
-  const openOnLoad = !hasAccess;
 
   const contactUrl = login.whatsappNumber ? `https://wa.me/${login.whatsappNumber.replace(/\D/g, "")}` : whatsApp.link;
-  return <ResourceAccessPanel resources={safeResources} hasAccess={hasAccess} openOnLoad={openOnLoad}
+  return <ResourceAccessPanel publicResources={safeResources(publicResources)} partnerResources={safeResources(partnerResources)} hasAccess={hasAccess}
     content={{ ...login, imageUrl: login.imageUrl || catalogue.heroImageUrl, logoUrl: login.logoUrl || navbar.whiteLogoUrl || navbar.primaryLogoUrl }}
     contactUrl={contactUrl} />;
 }

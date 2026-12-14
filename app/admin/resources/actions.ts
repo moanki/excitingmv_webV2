@@ -19,6 +19,8 @@ export async function saveResourceAction(_: ResourceActionState, formData: FormD
     const title = String(formData.get("title") ?? "").trim();
     const filePath = String(formData.get("filePath") || formData.get("filePathManual") || "").trim();
     if (!title || !filePath) return { error: "Resource name and file are required." };
+    const accessLevel = String(formData.get("accessLevel") ?? "partner");
+    if (accessLevel !== "public" && accessLevel !== "partner") return { error: "Choose public or partner access." };
     const sizeText = String(formData.get("fileSizeMb") ?? "").trim();
     const fileSizeBytes = sizeText ? Math.round(Number(sizeText) * 1024 * 1024) : null;
     if (fileSizeBytes !== null && (!Number.isSafeInteger(fileSizeBytes) || fileSizeBytes < 0)) {
@@ -34,6 +36,7 @@ export async function saveResourceAction(_: ResourceActionState, formData: FormD
       description: String(formData.get("description") ?? "").trim(),
       resourceType: String(formData.get("resourceType") ?? "").trim(),
       audienceType: String(formData.get("audienceType") ?? "all_partners") as ResourceAudience,
+      accessLevel,
       status: String(formData.get("status") ?? "draft") as PublishStatus,
       sortOrder: Number(String(formData.get("sortOrder") ?? "0"))
     });

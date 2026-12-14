@@ -16,44 +16,43 @@ function load(path: string, modules: Record<string, any>, globals = {}) {
   return exports;
 }
 
-test("server never fetches or serializes document data for a locked visitor", async () => {
-  let access = false, reads = 0;
+test("locked page fetches only public documents and never serializes private document data", async () => {
+  let access = false, privateReads = 0;
   const page = load("../app/partner/resources/page.tsx", {
     "./resource-library.css": {},
     "@/app/partner/resources/resource-access-panel": { ResourceAccessPanel: "panel" },
     "@/lib/partner-resource-access": { hasResourceAccessSession: async () => access },
-    "@/lib/services/resource-service": { listPublishedResources: async () => { reads++; return [{ id: "secret", title: "Private contract", filePath: "SECRET" }]; } },
+    "@/lib/services/resource-service": {
+      listPublicResources: async () => [{ id: "public", title: "Public guide", filePath: "PUBLIC" }],
+      listPublishedResources: async () => { privateReads++; return [{ id: "secret", title: "Private contract", filePath: "SECRET" }]; }
+    },
     "@/lib/site-content": Object.fromEntries(["getResourceLoginContent", "getCatalogueContent", "getNavbarContent", "getWhatsAppSettings"].map(name => [name, async () => ({ content: {} })]))
   });
   const locked = await page.default({ searchParams: Promise.resolve({ access: "anything" }) });
-  assert.equal(reads, 0);
-  assert.equal(locked.props.resources.length, 0);
-  assert.equal(locked.props.openOnLoad, true);
+  assert.equal(privateReads, 0);
+  assert.equal(locked.props.publicResources[0].title, "Public guide");
+  assert.equal(locked.props.publicResources[0].filePath, undefined);
+  assert.equal(locked.props.partnerResources.length, 0);
   access = true;
   const unlocked = await page.default();
-  assert.equal(reads, 1);
-  assert.equal(unlocked.props.resources[0].title, "Private contract");
-  assert.equal(unlocked.props.resources[0].filePath, undefined);
+  assert.equal(privateReads, 1);
+  assert.equal(unlocked.props.partnerResources[0].title, "Private contract");
+  assert.equal(unlocked.props.partnerResources[0].filePath, undefined);
 });
 
-test("closing with X, backdrop, or Escape returns home without revealing documents", () => {
-  const effects: Array<() => any> = [], navigations: string[] = [];
-  let keydown: (event: any) => void = () => {};
+test("public documents remain visible alongside the inline partner password form", () => {
   const panel = load("../app/partner/resources/resource-access-panel.tsx", {
-    react: { ...React, useId: () => "dialog", useRef: () => ({ current: null }), useState: (value: any) => [value, () => {}], useActionState: () => [{ ok: false }, () => {}, false], useEffect: (fn: () => any) => effects.push(fn) },
-    "next/navigation": { useRouter: () => ({ replace: (path: string) => navigations.push(path), refresh() {} }) },
+    react: { ...React, useState: (value: any) => [value, () => {}], useActionState: () => [{ ok: false }, () => {}, false], useEffect() {} },
+    "next/navigation": { useRouter: () => ({ refresh() {} }) },
     "@/app/partner/resources/actions": { unlockResourcesAction() {} }
-  }, { document: { activeElement: null, body: { style: { overflow: "" } }, addEventListener: (_: string, fn: any) => { keydown = fn; }, removeEventListener() {} }, HTMLElement: class {}, window: { setTimeout() {} } });
-  const element = panel.ResourceAccessPanel({ resources: [{ title: "Secret" }], hasAccess: false, openOnLoad: true, content: defaultResourceLoginContent, contactUrl: "https://wa.me/9601234567" });
+  });
+  const element = panel.ResourceAccessPanel({ publicResources: [{ id: "public", title: "Public guide", description: "" }], partnerResources: [], hasAccess: false, content: defaultResourceLoginContent, contactUrl: "https://wa.me/9601234567" });
   const all: any[] = [];
   function visit(node: any) { if (Array.isArray(node)) node.forEach(visit); else if (node?.props) { all.push(node); visit(node.props.children); } }
   visit(element);
-  assert.equal(all.some(node => node.type === "table"), false);
-  all.find(node => node.props.className === "rl-close").props.onClick();
-  all.find(node => node.props.className === "rl-backdrop").props.onMouseDown();
-  effects.forEach(fn => fn());
-  keydown({ key: "Escape", preventDefault() {} });
-  assert.deepEqual(navigations, ["/", "/", "/"]);
+  assert.equal(all.some(node => node.props.className === "rl-login"), true);
+  assert.equal(all.some(node => node.props.className === "rl-backdrop"), false);
+  assert.equal(all.some(node => node.props.className === "rl-search"), true);
 });
 
 test("access tokens reject tampering, old anonymous grants, missing keys, expired and revoked sessions", async () => {
@@ -84,18 +83,73 @@ test("access tokens reject tampering, old anonymous grants, missing keys, expire
 
 test("document listing and ID lookup enforce session and partner assignments", async () => {
   let session: any = null, reads = 0;
-  const records = [{ id: "all", status: "published", audience_type: "all_partners" }, { id: "mine", status: "published", audience_type: "selected_partners" }, { id: "other", status: "published", audience_type: "selected_partners" }, { id: "draft", status: "draft", audience_type: "all_partners" }];
+  const records = [{ id: "public", status: "published", access_level: "public", audience_type: "all_partners" },
+    { id: "all", status: "published", access_level: "partner", audience_type: "all_partners" },
+    { id: "mine", status: "published", access_level: "partner", audience_type: "selected_partners" },
+    { id: "other", status: "published", access_level: "partner", audience_type: "selected_partners" },
+    { id: "draft", status: "draft", access_level: "public", audience_type: "all_partners" }];
+  const query = () => { const filters: Record<string, string> = {}; const builder: any = {
+    eq: (key: string, value: string) => { filters[key] = value; return builder; },
+    order: () => builder,
+    limit: async () => { reads++; return { data: records.filter((row: any) => Object.entries(filters).every(([key, value]) => row[key] === value)) }; }
+  }; return builder; };
   const service = load("../lib/services/resource-service.ts", {
     "@/lib/partner-resource-access": { getResourceAccessSession: async () => session },
-    "@/lib/supabase/admin": { createSupabaseAdminClient: () => ({ from: () => ({ select: () => ({ order: () => ({ limit: async () => { reads++; return { data: records }; } }) }) }) }) },
+    "@/lib/supabase/admin": { createSupabaseAdminClient: () => ({ from: () => ({ select: query }) }) },
     "@/lib/auth/require-admin": {}, "@/lib/storage/resource-files": {}
   });
   assert.equal((await service.listPublishedResources()).length, 0);
   assert.equal(reads, 0);
+  assert.equal(JSON.stringify((await service.listPublicResources()).map((r: any) => r.id)), JSON.stringify(["public"]));
+  assert.equal((await service.getPublishedResource("public")).id, "public");
+  assert.equal(await service.getPublishedResource("all"), null);
   session = { resourceIds: ["mine"] };
   assert.equal(JSON.stringify((await service.listPublishedResources()).map((r: any) => r.id)), JSON.stringify(["all", "mine"]));
+  assert.equal((await service.getPublishedResource("public")).id, "public");
   assert.equal(await service.getPublishedResource("other"), null);
   assert.equal(await service.getPublishedResource("draft"), null);
+});
+
+test("public file routes download without a password while private IDs stay locked", async () => {
+  let signed = 0;
+  const route = load("../app/partner/resources/[id]/route.ts", {
+    "next/server": { NextResponse: {
+      redirect: (url: URL, options: any) => ({ url: String(url), headers: options?.headers })
+    } },
+    "@/lib/services/resource-service": {
+      getPublishedResource: async (id: string) => id === "public" ? { id, title: "Public guide", filePath: "files/public.pdf" } : null,
+      createProtectedResourceUrl: async () => { signed++; return "https://signed.example/public.pdf"; }
+    }
+  }, { URL });
+  const request = { url: "https://testing.example/partner/resources/public", nextUrl: new URL("https://testing.example/partner/resources/public?mode=download") };
+  const publicResult = await route.GET(request, { params: Promise.resolve({ id: "public" }) });
+  assert.equal(publicResult.url, "https://signed.example/public.pdf");
+  assert.equal(signed, 1);
+  const privateResult = await route.GET(request, { params: Promise.resolve({ id: "private" }) });
+  assert.match(privateResult.url, /access=required/);
+  assert.equal(signed, 1);
+});
+
+test("resource uploads accept public or partner visibility only", async () => {
+  const saved: any[] = [];
+  const actions = load("../app/admin/resources/actions.ts", {
+    "next/cache": { revalidatePath() {} },
+    "@/lib/auth/require-admin": { requireAdmin: async () => {} },
+    "@/lib/services/resource-service": { saveResource: async (input: any) => saved.push(input) }
+  });
+  const form = new FormData();
+  form.set("title", "Public guide");
+  form.set("filePath", "files/public.pdf");
+  form.set("status", "published");
+  form.set("accessLevel", "public");
+  assert.match((await actions.saveResourceAction(undefined, form)).message, /successfully/);
+  assert.equal(saved[0].accessLevel, "public");
+  form.set("accessLevel", "partner");
+  await actions.saveResourceAction(undefined, form);
+  assert.equal(saved[1].accessLevel, "partner");
+  form.set("accessLevel", "invalid");
+  assert.match((await actions.saveResourceAction(undefined, form)).error, /Choose public or partner/);
+  assert.equal(saved.length, 2);
 });
 
 test("private file signing rejects public, external, signed and traversal URLs", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { ResourceRecord } from "@/lib/services/resource-service";
 
 import { saveResourceAction } from "@/app/admin/resources/actions";
@@ -15,6 +15,7 @@ type Props = {
 export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
   const isEditing = Boolean(resource);
   const [state, action] = useActionState(saveResourceAction, undefined);
+  const [accessLevel, setAccessLevel] = useState(resource?.accessLevel ?? "partner");
 
   return (
     <form action={action} className="stack admin-form-card">
@@ -42,11 +43,18 @@ export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
           </label>
           <label className="field">
             <span className="field__label">Visibility</span>
+            <select className="admin-select" name="accessLevel" value={accessLevel} onChange={(event) => setAccessLevel(event.target.value as "public" | "partner")}>
+              <option value="partner">Private — password required</option>
+              <option value="public">Public — no password</option>
+            </select>
+          </label>
+          {accessLevel === "partner" && <label className="field">
+            <span className="field__label">Partner audience</span>
             <select className="admin-select" name="audienceType" defaultValue={resource?.audienceType ?? "all_partners"}>
               <option value="all_partners">All Partners</option>
               <option value="selected_partners">Selected Partners</option>
             </select>
-          </label>
+          </label>}
           <label className="field">
             <span className="field__label">Status</span>
             <select className="admin-select" name="status" defaultValue={resource?.status ?? "draft"}>
@@ -79,7 +87,7 @@ export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
           accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,video/mp4,video/webm,video/quicktime"
           value={resource?.filePath ?? ""}
           library={mediaLibrary}
-          helper="Files are stored privately. Partners must unlock the Resource Library to preview or download them."
+          helper="Files are stored privately. Public documents can be previewed and downloaded without a password; partner documents require access."
         />
       </section>
 

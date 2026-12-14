@@ -11,6 +11,7 @@ export type ResourceRecord = {
   filePath: string;
   resourceType: string;
   audienceType: ResourceAudience;
+  accessLevel: "public" | "partner";
   status: PublishStatus;
   sortOrder: number;
   createdAt?: string;
@@ -26,6 +27,7 @@ type ResourceRow = {
   file_path: string;
   resource_type: string | null;
   audience_type: ResourceAudience;
+  access_level: "public" | "partner";
   status: PublishStatus;
   sort_order: number;
   created_at: string;
@@ -42,6 +44,7 @@ function mapResourceRow(row: ResourceRow): ResourceRecord {
     filePath: row.file_path,
     resourceType: row.resource_type ?? "",
     audienceType: row.audience_type,
+    accessLevel: row.access_level,
     status: row.status,
     sortOrder: row.sort_order,
     createdAt: row.created_at,
@@ -51,13 +54,13 @@ function mapResourceRow(row: ResourceRow): ResourceRecord {
   };
 }
 
-async function queryResources() {
+async function queryResources(accessLevel?: "public" | "partner") {
   const supabase = createSupabaseAdminClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("resources")
-    .select("id,title,description,file_path,resource_type,audience_type,status,sort_order,created_at,resort_name,file_size_bytes,updated_at")
-    .order("sort_order")
-    .limit(200);
+    .select("id,title,description,file_path,resource_type,audience_type,access_level,status,sort_order,created_at,resort_name,file_size_bytes,updated_at");
+  if (accessLevel) query = query.eq("status", "published").eq("access_level", accessLevel);
+  const { data, error } = await query.order("sort_order").limit(200);
   if (error) throw error;
   return (data as ResourceRow[] | null)?.map(mapResourceRow) ?? [];
 }
@@ -90,17 +93,21 @@ export async function listResources() {
   return listPublishedResources();
 }
 
+export async function listPublicResources() {
+  return queryResources("public");
+}
+
 export async function listPublishedResources() {
   const session = await getResourceAccessSession();
   if (!session) return [];
-  const resources = await queryResources();
-  return resources.filter((resource) => resource.status === "published" &&
-    (resource.audienceType === "all_partners" || session.resourceIds.includes(resource.id)));
+  const resources = await queryResources("partner");
+  return resources.filter((resource) => resource.audienceType === "all_partners" || session.resourceIds.includes(resource.id));
 }
 
 export async function getPublishedResource(id: string) {
-  const resources = await listPublishedResources();
-  return resources.find((resource) => resource.id === id) ?? null;
+  const publicResource = (await listPublicResources()).find((resource) => resource.id === id);
+  if (publicResource) return publicResource;
+  return (await listPublishedResources()).find((resource) => resource.id === id) ?? null;
 }
 
 export async function createProtectedResourceUrl(resource: ResourceRecord, mode: "view" | "download") {
@@ -114,6 +121,7 @@ export async function saveResource(input: {
   filePath: string;
   resourceType: string;
   audienceType: ResourceAudience;
+  accessLevel: "public" | "partner";
   status: PublishStatus;
   sortOrder: number;
   resortName?: string;
@@ -127,6 +135,7 @@ export async function saveResource(input: {
     file_path: resourceStoragePath(input.filePath),
     resource_type: input.resourceType,
     audience_type: input.audienceType,
+    access_level: input.accessLevel,
     status: input.status,
     sort_order: input.sortOrder,
     ...(input.resortName !== undefined ? { resort_name: input.resortName } : {}),
