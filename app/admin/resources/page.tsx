@@ -1,5 +1,6 @@
 import { ResourceLibraryTable } from "@/app/admin/resources/resource-library-table";
 import { listAdminResources } from "@/lib/services/resource-service";
+import Link from "next/link";
 
 export default async function AdminResourcesPage() {
   let resources;
@@ -16,6 +17,7 @@ export default async function AdminResourcesPage() {
       ) : (
         <div className="empty-state">
           <strong>No resources uploaded yet.</strong>
+          <p><Link href="/admin/resources/import-folder">Import a document folder</Link> or <Link href="/admin/resources/new">upload one resource</Link>.</p>
         </div>
       )}
     </section>

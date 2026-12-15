@@ -16,8 +16,8 @@ export default async function PartnerResourcesPage() {
     listPublicResources(),
     hasAccess ? listPublishedResources() : Promise.resolve([])
   ]);
-  const safeResources = (resources: typeof publicResources) => resources.map(({ id, title, description, resourceType, resortName, fileSizeBytes, updatedAt }) => ({
-    id, title, description, resourceType, resortName, fileSizeBytes, updatedAt
+  const safeResources = (resources: typeof publicResources) => resources.map(({ id, title, description, resourceType, resortName, fileSizeBytes, updatedAt, folderPath }) => ({
+    id, title, description, resourceType, resortName, fileSizeBytes, updatedAt, folderPath
   }));
 
   const contactUrl = login.whatsappNumber ? `https://wa.me/${login.whatsappNumber.replace(/\D/g, "")}` : whatsApp.link;
