@@ -2,6 +2,8 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Check, FileText, FolderOpen, LockKeyhole, UploadCloud } from "lucide-react";
 
 import { publicEnv } from "@/lib/public-env";
 import { parseDocumentRelativePath } from "@/lib/resource-folder-import";
@@ -59,6 +61,7 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
 
   function chooseFolder(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
     const seen = new Set<string>();
     const next: ImportRow[] = [];
     const skipped: string[] = [];
@@ -77,6 +80,7 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
         skipped.push(`${path}: ${error instanceof Error ? error.message : "Unsupported file."}`);
       }
     }
+    next.sort((a, b) => a.folderPath.localeCompare(b.folderPath) || a.filename.localeCompare(b.filename));
     setRows(next);
     setRejected(skipped);
     setMessage("");
@@ -119,26 +123,61 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
   }
 
   const ready = rows.filter((row) => row.selected && (row.status === "ready" || row.status === "error")).length;
-  return <article className="panel stack">
-    <div className="admin-form-section__header"><h2 className="admin-form-section__title">Folder selection</h2></div>
-    <p>Example: <strong>Resort Offers / Anantara / offer1.pdf</strong>. Each document keeps its folder name and appears under that folder after partner login.</p>
-    <p><strong>Visibility:</strong> Private · all partners · password required. Imported documents become active after upload.</p>
-    <input ref={(node) => { picker.current = node; node?.setAttribute("webkitdirectory", ""); node?.setAttribute("directory", ""); }}
-      type="file" multiple aria-label="Select document folder" onChange={chooseFolder} disabled={busy} />
-    {rows.length ? <>
-      <p>{rows.length} supported documents found · {rows.filter((row) => row.status === "skipped").length} duplicates skipped</p>
-      <div className="admin-table-shell"><table className="table"><thead><tr><th>Include</th><th>Folder</th><th>Document</th><th>Size</th><th>Status</th></tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={row.relativePath}>
-          <td><input type="checkbox" aria-label={`Include ${row.relativePath}`} checked={row.selected} disabled={busy || row.status === "uploaded" || row.status === "skipped"}
-            onChange={(event) => updateRow(index, { selected: event.target.checked })} /></td>
-          <td>{row.folderPath}</td><td>{row.filename}</td><td>{(row.file.size / 1024 / 1024).toFixed(2)} MB</td>
-          <td>{row.status === "uploading" ? `Uploading ${row.progress}%` : row.status}{row.error ? <div className="field__error">{row.error}</div> : null}</td>
-        </tr>)}</tbody></table></div>
-      <button className="admin-btn admin-btn--primary" type="button" disabled={!ready || busy} onClick={() => void importSelected()}>
-        {busy ? "Importing documents..." : `Import ${ready} selected document${ready === 1 ? "" : "s"}`}
-      </button>
-    </> : null}
-    {rejected.length ? <div className="admin-alert admin-alert--error"><strong>{rejected.length} file(s) not included</strong><ul>{rejected.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
-    {message ? <p role="status" aria-live="polite">{message}</p> : null}
+  const completed = rows.filter((row) => row.status === "uploaded").length;
+  const skipped = rows.filter((row) => row.status === "skipped").length;
+  const folders = new Map<string, { row: ImportRow; index: number }[]>();
+  rows.forEach((row, index) => folders.set(row.folderPath, [...(folders.get(row.folderPath) ?? []), { row, index }]));
+  const selected = rows.filter((row) => row.selected && row.status !== "skipped").length;
+  const progressTotal = completed + selected;
+  const active = rows.find((row) => row.status === "uploading");
+  const progress = progressTotal ? Math.round((completed + (active?.progress ?? 0) / 100) / progressTotal * 100) : 0;
+
+  return <article className="panel resource-folder-import">
+    <div className="rfi-section">
+      <div className="rfi-section-title"><span className="rfi-step">1</span><div><h2>Choose a folder</h2><p>Select the parent folder on your computer. We’ll find documents in every subfolder.</p></div></div>
+      <div className="rfi-picker">
+        <FolderOpen aria-hidden="true" size={24} />
+        <div><strong>{rows.length ? rows[0].folderPath.split("/")[0] : "No folder selected"}</strong>
+          <span>{rows.length ? `${rows.length} supported documents found` : "Example: Resort Offers / Anantara / offer1.pdf"}</span></div>
+        <button className="admin-btn admin-btn--secondary" type="button" disabled={busy} onClick={() => picker.current?.click()}>
+          {rows.length ? "Change folder" : "Select folder"}
+        </button>
+      </div>
+      <input className="rfi-file-input" ref={(node) => { picker.current = node; node?.setAttribute("webkitdirectory", ""); node?.setAttribute("directory", ""); }}
+        type="file" multiple aria-label="Select document folder" onChange={chooseFolder} disabled={busy} />
+    </div>
+
+    {rows.length > 0 && <div className="rfi-section">
+      <div className="rfi-section-title"><span className="rfi-step">2</span><div><h2>Review documents</h2><p>Uncheck anything you don’t want to upload.</p></div></div>
+      <div className="rfi-toolbar">
+        <span>{selected} selected · {skipped} already in library{rejected.length ? ` · ${rejected.length} unsupported` : ""}</span>
+        <div><button type="button" disabled={busy} onClick={() => setRows((current) => current.map((row) => row.status === "ready" || row.status === "error" ? { ...row, selected: true } : row))}>Select all</button>
+          <button type="button" disabled={busy} onClick={() => setRows((current) => current.map((row) => ({ ...row, selected: false })))}>Clear selection</button></div>
+      </div>
+      <div className="rfi-folders">{Array.from(folders.entries()).map(([folder, items]) => <section className="rfi-folder" key={folder} aria-label={folder}>
+        <div className="rfi-folder-heading"><FolderOpen size={16} aria-hidden="true" /><strong>{folder.replaceAll("/", " / ")}</strong><span>{items.length} file{items.length === 1 ? "" : "s"}</span></div>
+        {items.map(({ row, index }) => <label className={`rfi-file ${row.status === "skipped" ? "is-skipped" : ""}`} key={row.relativePath}>
+          <input type="checkbox" checked={row.selected} disabled={busy || row.status === "uploaded" || row.status === "skipped"}
+            onChange={(event) => updateRow(index, { selected: event.target.checked })} aria-label={`Include ${row.relativePath}`} />
+          <FileText size={18} aria-hidden="true" /><span className="rfi-file-name">{row.filename}</span>
+          <span className="rfi-file-size">{(row.file.size / 1024 / 1024).toFixed(2)} MB</span>
+          <span className={`rfi-status rfi-status--${row.status}`}>{row.status === "uploaded" ? "Uploaded" : row.status === "uploading" ? `${row.progress}%` : row.status === "skipped" ? "Already uploaded" : row.status === "error" ? "Needs retry" : "Ready"}</span>
+          {row.error && row.status === "error" && <span className="rfi-file-error">{row.error}</span>}
+        </label>)}
+      </section>)}</div>
+      {rejected.length > 0 && <details className="rfi-unsupported"><summary>{rejected.length} unsupported or empty file{rejected.length === 1 ? "" : "s"} excluded</summary>
+        <ul>{rejected.map((item) => <li key={item}>{item}</li>)}</ul></details>}
+    </div>}
+
+    {rows.length > 0 && <div className="rfi-section rfi-finish">
+      <div className="rfi-section-title"><span className="rfi-step">3</span><div><h2>Publish to partners</h2><p>Documents appear in the same folders after a partner enters the resource password.</p></div></div>
+      <div className="rfi-privacy"><LockKeyhole size={19} aria-hidden="true" /><div><strong>Private · password required</strong><span>Available to all partners. Public visitors cannot view these offers.</span></div></div>
+      <div className="rfi-actions"><button className="admin-btn admin-btn--primary" type="button" disabled={!ready || busy} onClick={() => void importSelected()}>
+        {busy ? "Uploading documents…" : <><UploadCloud size={17} aria-hidden="true" /> Upload {ready} document{ready === 1 ? "" : "s"}</>}
+      </button>{completed > 0 && <Link className="admin-btn admin-btn--secondary" href="/admin/resources">View Resource Library</Link>}</div>
+      {(busy || completed > 0) && <div className="rfi-progress" role="status" aria-live="polite"><span>{completed} of {progressTotal} uploaded</span>
+        <div className="rfi-progress-track"><div style={{ width: `${progress}%` }} /></div></div>}
+      {message && <p className="rfi-message" role="status"><Check size={18} aria-hidden="true" />{message}</p>}
+    </div>}
   </article>;
 }
