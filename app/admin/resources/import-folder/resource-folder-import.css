@@ -1,0 +1,58 @@
+.admin-body .resource-folder-import { max-width: 1100px; padding: 0; overflow: hidden; }
+.admin-body .rfi-section { padding: 26px 30px; border-bottom: 1px solid #e5e9e8; }
+.admin-body .rfi-section:last-child { border-bottom: 0; }
+.admin-body .rfi-section-title { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+.admin-body .rfi-step { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid #cad6d3; border-radius: 50%; color: #285a57; font-size: 13px; font-weight: 700; }
+.admin-body .rfi-section-title h2 { margin: 0; color: #173b39; font-size: 18px; font-weight: 650; line-height: 1.5; }
+.admin-body .rfi-section-title p { margin: 2px 0 0; color: #60736f; font-size: 13px; line-height: 1.5; }
+.admin-body .rfi-picker { display: flex; align-items: center; gap: 16px; min-height: 94px; padding: 18px 20px; border: 1px dashed #a8c6c0; border-radius: 10px; background: #f7faf9; }
+.admin-body .rfi-picker > svg { flex: none; color: #28766f; }
+.admin-body .rfi-picker > div { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.admin-body .rfi-picker strong { color: #173b39; font-size: 15px; overflow-wrap: anywhere; }
+.admin-body .rfi-picker span { color: #60736f; font-size: 12px; overflow-wrap: anywhere; }
+.admin-body .rfi-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.admin-body .rfi-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; color: #60736f; font-size: 12px; }
+.admin-body .rfi-toolbar > div { display: flex; gap: 16px; }
+.admin-body .rfi-toolbar button { padding: 2px 0; border: 0; background: transparent; color: #206a64; font: inherit; font-weight: 600; cursor: pointer; }
+.admin-body .rfi-toolbar button:disabled { opacity: .5; cursor: default; }
+.admin-body .rfi-folders { display: grid; gap: 12px; max-height: 480px; overflow-y: auto; }
+.admin-body .rfi-folder { overflow: hidden; border: 1px solid #e0e7e4; border-radius: 8px; background: #fff; }
+.admin-body .rfi-folder-heading { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 10px 14px; border-bottom: 1px solid #e6ece9; background: #f8faf9; color: #284b47; font-size: 12px; }
+.admin-body .rfi-folder-heading strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.admin-body .rfi-folder-heading span { color: #6d7d79; white-space: nowrap; }
+.admin-body .rfi-file { display: grid; grid-template-columns: 20px 18px minmax(0, 1fr) 82px 112px; align-items: center; gap: 12px; min-height: 49px; padding: 9px 14px; border-bottom: 1px solid #edf0ef; font-size: 13px; cursor: pointer; }
+.admin-body .rfi-file:last-child { border-bottom: 0; }
+.admin-body .rfi-file input { width: 16px; height: 16px; margin: 0; accent-color: #176e67; }
+.admin-body .rfi-file > svg { color: #738481; }
+.admin-body .rfi-file-name { min-width: 0; color: #1d3330; overflow-wrap: anywhere; }
+.admin-body .rfi-file-size { color: #697a76; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-body .rfi-status { color: #697a76; text-align: right; font-size: 12px; }
+.admin-body .rfi-status--uploaded { color: #176a52; font-weight: 600; }
+.admin-body .rfi-status--error { color: #a13632; font-weight: 600; }
+.admin-body .rfi-file.is-skipped { background: #fafafa; opacity: .72; cursor: default; }
+.admin-body .rfi-file-error { grid-column: 3 / -1; color: #a13632; font-size: 12px; line-height: 1.4; }
+.admin-body .rfi-unsupported { margin-top: 14px; color: #697a76; font-size: 12px; }
+.admin-body .rfi-unsupported summary { cursor: pointer; }
+.admin-body .rfi-unsupported li { margin: 4px 0; overflow-wrap: anywhere; }
+.admin-body .rfi-privacy { display: flex; gap: 12px; align-items: flex-start; padding: 15px 16px; border: 1px solid #d9e6e2; border-radius: 8px; background: #f6faf8; color: #1b5c53; }
+.admin-body .rfi-privacy > svg { flex: none; margin-top: 1px; }
+.admin-body .rfi-privacy > div { display: grid; gap: 3px; }
+.admin-body .rfi-privacy strong { font-size: 13px; }
+.admin-body .rfi-privacy span { color: #526e67; font-size: 12px; line-height: 1.5; }
+.admin-body .rfi-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.admin-body .rfi-actions .admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; text-decoration: none; }
+.admin-body .rfi-progress { display: grid; gap: 8px; max-width: 420px; margin-top: 18px; color: #526b65; font-size: 12px; }
+.admin-body .rfi-progress-track { height: 6px; overflow: hidden; border-radius: 3px; background: #e6eeeb; }
+.admin-body .rfi-progress-track > div { height: 100%; background: #237b70; transition: width .2s ease; }
+.admin-body .rfi-message { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: #285a51; font-size: 13px; line-height: 1.5; }
+.admin-body .rfi-message > svg { flex: none; }
+@media (max-width: 720px) {
+  .admin-body .rfi-section { padding: 20px 16px; }
+  .admin-body .rfi-picker { flex-wrap: wrap; }
+  .admin-body .rfi-picker > div { flex-basis: calc(100% - 44px); }
+  .admin-body .rfi-picker > button { width: 100%; min-height: 44px; }
+  .admin-body .rfi-toolbar { align-items: flex-start; flex-direction: column; }
+  .admin-body .rfi-file { grid-template-columns: 20px 18px minmax(0, 1fr) 86px; gap: 8px; }
+  .admin-body .rfi-file-size { display: none; }
+  .admin-body .rfi-status { font-size: 11px; }
+}
