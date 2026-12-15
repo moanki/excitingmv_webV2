@@ -34,6 +34,11 @@ export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
             <span className="field__label">Resource Type</span>
             <select className="admin-select" name="resourceType" defaultValue={resource?.resourceType ?? "PDF"}>
               <option value="PDF">PDF</option>
+              <option value="Word">Word</option>
+              <option value="Excel">Excel</option>
+              <option value="Presentation">Presentation</option>
+              <option value="CSV">CSV</option>
+              <option value="Text">Text</option>
               <option value="Brochure">Brochure</option>
               <option value="Rate Sheet">Rate Sheet</option>
               <option value="Contract">Contract</option>
@@ -73,6 +78,9 @@ export function ResourceEditorForm({ resource, mediaLibrary = [] }: Props) {
           </label>
           <label className="field"><span className="field__label">Resort</span>
             <input className="admin-input" name="resortName" defaultValue={resource?.resortName ?? ""} placeholder="Resort name or All resorts" maxLength={180} />
+          </label>
+          <label className="field"><span className="field__label">Document folder (optional)</span>
+            <input className="admin-input" name="folderPath" defaultValue={resource?.folderPath ?? ""} placeholder="Resort Offers/Anantara" maxLength={300} />
           </label>
           <label className="field"><span className="field__label">File size in MB (optional)</span>
             <input className="admin-input" name="fileSizeMb" type="number" min="0" step="any" defaultValue={resource?.fileSizeBytes == null ? "" : resource.fileSizeBytes / (1024 * 1024)} />

@@ -91,7 +91,7 @@ test("document listing and ID lookup enforce session and partner assignments", a
   const query = () => { const filters: Record<string, string> = {}; const builder: any = {
     eq: (key: string, value: string) => { filters[key] = value; return builder; },
     order: () => builder,
-    limit: async () => { reads++; return { data: records.filter((row: any) => Object.entries(filters).every(([key, value]) => row[key] === value)) }; }
+    range: async (from: number, to: number) => { reads++; return { data: records.filter((row: any) => Object.entries(filters).every(([key, value]) => row[key] === value)).slice(from, to + 1) }; }
   }; return builder; };
   const service = load("../lib/services/resource-service.ts", {
     "@/lib/partner-resource-access": { getResourceAccessSession: async () => session },
@@ -173,7 +173,7 @@ test("legacy documents move to private storage without changing resource IDs or 
   const events: string[] = [];
   const rows = [{ id: "document", title: "Partner contract", file_path: "https://test.supabase.co/public/contract.pdf", audience_type: "selected_partners", status: "published" }];
   const supabase = {
-    from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: rows }) }) }), update: (patch: any) => ({ eq: () => ({ select: async () => { events.push("update:" + Object.keys(patch)); return { data: [{ id: "document" }] }; } }) }) }),
+    from: () => ({ select: () => { const builder: any = { order: () => builder, range: async () => ({ data: rows }) }; return builder; }, update: (patch: any) => ({ eq: () => ({ select: async () => { events.push("update:" + Object.keys(patch)); return { data: [{ id: "document" }] }; } }) }) }),
     storage: { from: (bucket: string) => ({ copy: async (_: string, path: string, options: any) => { events.push("copy:" + bucket + ":" + options.destinationBucket); assert.equal(path, "files/document.pdf"); return {}; }, remove: async () => { events.push("remove:" + bucket); return {}; } }) }
   };
   const service = load("../lib/services/resource-service.ts", {

@@ -2,22 +2,29 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState, type CSSProperties } from "react";
+import { Fragment, useActionState, useEffect, useState, type CSSProperties } from "react";
 import { Download, Eye, FileText, Search } from "lucide-react";
 
 import { unlockResourcesAction, type ResourceUnlockState } from "@/app/partner/resources/actions";
 import type { ResourceRecord } from "@/lib/services/resource-service";
 import type { ResourceLoginContent } from "@/lib/resource-login-content";
 
-type DisplayResource = Pick<ResourceRecord, "id" | "title" | "description" | "resourceType" | "resortName" | "fileSizeBytes" | "updatedAt">;
+type DisplayResource = Pick<ResourceRecord, "id" | "title" | "description" | "resourceType" | "resortName" | "fileSizeBytes" | "updatedAt" | "folderPath">;
 type Props = { publicResources: DisplayResource[]; partnerResources: DisplayResource[]; hasAccess: boolean; content: ResourceLoginContent; contactUrl: string };
 const initialState: ResourceUnlockState = { ok: false };
 
 function ResourceTable({ resources, total, content: c, emptyLabel }: { resources: DisplayResource[]; total: number; content: ResourceLoginContent; emptyLabel: string }) {
+  const folders = new Map<string, DisplayResource[]>();
+  for (const resource of resources) {
+    const folder = resource.folderPath || "General documents";
+    folders.set(folder, [...(folders.get(folder) ?? []), resource]);
+  }
   return <div className="rl-table-shell">
     <table className="rl-table">
       <thead><tr><th>{c.documentLabel}</th><th>{c.updatedLabel}</th><th>{c.actionsLabel}</th></tr></thead>
-      <tbody>{resources.map((resource) => <tr key={resource.id}>
+      <tbody>{Array.from(folders.entries()).map(([folder, items]) => <Fragment key={folder}>
+        {resources.some((resource) => resource.folderPath) && <tr className="rl-folder-row"><th colSpan={3} scope="colgroup">{folder.replaceAll("/", " / ")}</th></tr>}
+        {items.map((resource) => <tr key={resource.id}>
         <td><div className="rl-document"><FileText size={20} aria-hidden="true" /><div><strong>{resource.title}</strong>
           <small>{resource.resourceType}{resource.fileSizeBytes != null ? ` · ${resource.fileSizeBytes >= 1024 * 1024 ? (resource.fileSizeBytes / (1024 * 1024)).toFixed(1) + " MB" : Math.round(resource.fileSizeBytes / 1024) + " KB"}` : ""}</small>
         </div></div></td>
@@ -27,7 +34,8 @@ function ResourceTable({ resources, total, content: c, emptyLabel }: { resources
           <Link href={`/partner/resources/${resource.id}?mode=view`} target="_blank" rel="noopener noreferrer"><Eye size={16} aria-hidden="true" />{c.previewLabel}</Link>
           <Link className="rl-download" href={`/partner/resources/${resource.id}?mode=download`}><Download size={16} aria-hidden="true" />{c.downloadLabel}</Link>
         </div></td>
-      </tr>)}</tbody>
+      </tr>)}
+      </Fragment>)}</tbody>
     </table>
     {!resources.length && <p className="rl-empty" role="status">{emptyLabel}</p>}
     <div className="rl-table-footer"><span aria-live="polite">{c.countLabel.replaceAll("{count}", String(resources.length)).replaceAll("{total}", String(total))}</span></div>
@@ -41,7 +49,7 @@ export function ResourceAccessPanel({ publicResources, partnerResources, hasAcce
   useEffect(() => { if (state.ok) router.refresh(); }, [router, state.ok]);
 
   const needle = query.trim().toLocaleLowerCase();
-  const matches = (resource: DisplayResource) => [resource.title, resource.resortName, resource.description].join(" ").toLocaleLowerCase().includes(needle);
+  const matches = (resource: DisplayResource) => [resource.title, resource.resortName, resource.description, resource.folderPath].join(" ").toLocaleLowerCase().includes(needle);
   const filteredPublic = publicResources.filter(matches);
   const filteredPartners = partnerResources.filter(matches);
   const theme = { "--rl-backdrop": c.backdropColor, "--rl-panel": c.panelColor, "--rl-ink": c.textColor, "--rl-accent": c.accentColor } as CSSProperties;

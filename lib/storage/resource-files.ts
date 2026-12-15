@@ -3,6 +3,7 @@ import "server-only";
 import { env } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { validateSiteAssetFile } from "@/lib/storage/site-assets";
+import { documentContentType, validateDocumentName } from "@/lib/resource-folder-import";
 
 export const RESOURCE_FILE_BUCKET = "partner-resources";
 
@@ -56,6 +57,16 @@ export async function createSignedResourceUpload(filename: string, contentType: 
   const signed = await supabase.storage.from(RESOURCE_FILE_BUCKET).createSignedUploadUrl(path, { upsert: false });
   if (signed.error || !signed.data) throw signed.error || new Error("Could not prepare private document upload.");
   return { ...signed.data, bucket: RESOURCE_FILE_BUCKET, publicUrl: resourceFileReference(path), contentType, metadata: { originalName: filename } };
+}
+
+export async function createSignedFolderDocumentUpload(filename: string) {
+  validateDocumentName(filename);
+  const supabase = await ensurePrivateResourceBucket();
+  const extension = filename.split(".").pop()!.toLowerCase();
+  const path = `files/${crypto.randomUUID()}.${extension}`;
+  const signed = await supabase.storage.from(RESOURCE_FILE_BUCKET).createSignedUploadUrl(path, { upsert: false });
+  if (signed.error || !signed.data) throw signed.error || new Error("Could not prepare private document upload.");
+  return { bucket: RESOURCE_FILE_BUCKET, path, token: signed.data.token, contentType: documentContentType(filename) };
 }
 
 export async function signedResourceFile(value: string, download?: string) {

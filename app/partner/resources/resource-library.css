@@ -14,6 +14,7 @@ html body:not(.admin-body) .partner-layout:has(.resource-library-page) > .dashbo
 .rl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .rl-table th { padding: 16px 18px; text-align: left; font-weight: 500; background: color-mix(in srgb, var(--rl-accent) 7%, var(--rl-panel)); }
 .rl-table td { padding: 16px 18px; border-top: 1px solid #e4ecea; vertical-align: middle; }
+.rl-table .rl-folder-row th { padding: 12px 18px; border-top: 1px solid #e4ecea; background: color-mix(in srgb, var(--rl-accent) 4%, var(--rl-panel)); font-size: 13px; font-weight: 600; text-align: left; }
 .rl-table th:first-child { width: 55%; }
 .rl-table th:last-child { width: 360px; }
 .rl-document { display: flex; align-items: center; gap: 14px; }
@@ -61,6 +62,8 @@ html body:not(.admin-body) .partner-layout:has(.resource-library-page) > .dashbo
   .rl-table, .rl-table tbody { display: block; }
   .rl-table tr { display: grid; grid-template-columns: 1fr; padding: 18px; gap: 12px; border-bottom: 1px solid #e4ecea; }
   .rl-table td { display: block; padding: 0; border: 0; }
+  .rl-table .rl-folder-row { display: block; padding: 12px 18px; }
+  .rl-table .rl-folder-row th { display: block; padding: 0; border: 0; }
   .rl-table td:first-child, .rl-table td:last-child { grid-column: 1 / -1; }
   .rl-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600; }
   .rl-document-actions { flex-wrap: wrap; }

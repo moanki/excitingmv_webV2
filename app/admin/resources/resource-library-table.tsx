@@ -13,19 +13,19 @@ export function ResourceLibraryTable({ resources }: { resources: ResourceRecord[
   const [viewing, setViewing] = useState<ResourceRecord | null>(null);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return resources.filter((resource) => !needle || [resource.title, resource.description, resource.resourceType].join(" ").toLowerCase().includes(needle));
+    return resources.filter((resource) => !needle || [resource.title, resource.description, resource.resourceType, resource.folderPath].join(" ").toLowerCase().includes(needle));
   }, [query, resources]);
 
   return <div className="stack admin-list-page">
     <div className="table-toolbar">
       <div className="table-toolbar-left"><label className="tbl-search"><Search className="admin-icon" /><input type="search" aria-label="Search resources" placeholder="Search resources..." value={query} onChange={(event) => setQuery(event.target.value)} /></label><span className="tbl-count">{filtered.length} resources</span></div>
-      <Link className="tbl-add" href="/admin/resources/new">+ Upload Resource</Link>
+      <div className="admin-chip-row"><Link className="tbl-add" href="/admin/resources/import-folder">Import Folder</Link><Link className="tbl-add" href="/admin/resources/new">+ Upload Resource</Link></div>
     </div>
 
     <div className="admin-table-shell">
       <table className="table"><thead><tr><th>Resource Name</th><th>Type</th><th>File</th><th>Visibility</th><th>Uploaded</th><th>Actions</th></tr></thead>
         <tbody>{filtered.map((resource) => <tr key={resource.id}>
-          <td><strong>{resource.title}</strong><div className="admin-table-subtle">{resource.description || "Partner resource"}</div></td>
+          <td><strong>{resource.title}</strong><div className="admin-table-subtle">{resource.folderPath || resource.description || "Partner resource"}</div></td>
           <td>{resource.resourceType || "Other"}</td>
           <td><button className="admin-link-button" type="button" onClick={() => setViewing(resource)}>View file</button></td>
           <td><div className="admin-chip-row"><span className={`admin-status-badge ${resource.status === "published" ? "is-approved" : resource.status === "archived" ? "is-suspended" : "is-pending"}`}>{resource.status === "published" ? "Active" : resource.status === "archived" ? "Disabled" : "Draft"}</span><span className="admin-resource-chip">{resource.accessLevel === "public" ? "Public" : resource.audienceType === "selected_partners" ? "Selected Partners" : "All Partners"}</span></div></td>

@@ -18,6 +18,7 @@ export type ResourceRecord = {
   resortName?: string;
   fileSizeBytes?: number | null;
   updatedAt?: string;
+  folderPath: string;
 };
 
 type ResourceRow = {
@@ -34,6 +35,7 @@ type ResourceRow = {
   resort_name: string;
   file_size_bytes: number | null;
   updated_at: string | null;
+  folder_path: string;
 };
 
 function mapResourceRow(row: ResourceRow): ResourceRecord {
@@ -50,7 +52,8 @@ function mapResourceRow(row: ResourceRow): ResourceRecord {
     createdAt: row.created_at,
     resortName: row.resort_name ?? "",
     fileSizeBytes: row.file_size_bytes,
-    updatedAt: row.updated_at ?? undefined
+    updatedAt: row.updated_at ?? undefined,
+    folderPath: row.folder_path ?? ""
   };
 }
 
@@ -58,11 +61,16 @@ async function queryResources(accessLevel?: "public" | "partner") {
   const supabase = createSupabaseAdminClient();
   let query = supabase
     .from("resources")
-    .select("id,title,description,file_path,resource_type,audience_type,access_level,status,sort_order,created_at,resort_name,file_size_bytes,updated_at");
+    .select("id,title,description,file_path,resource_type,audience_type,access_level,status,sort_order,created_at,resort_name,file_size_bytes,updated_at,folder_path");
   if (accessLevel) query = query.eq("status", "published").eq("access_level", accessLevel);
-  const { data, error } = await query.order("sort_order").limit(200);
-  if (error) throw error;
-  return (data as ResourceRow[] | null)?.map(mapResourceRow) ?? [];
+  const rows: ResourceRow[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await query.order("sort_order").order("created_at").order("id").range(from, from + 499);
+    if (error) throw error;
+    rows.push(...((data ?? []) as ResourceRow[]));
+    if (!data || data.length < 500) break;
+  }
+  return rows.map(mapResourceRow);
 }
 
 export async function listAdminResources() {
@@ -126,6 +134,7 @@ export async function saveResource(input: {
   sortOrder: number;
   resortName?: string;
   fileSizeBytes?: number | null;
+  folderPath?: string;
 }) {
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("resources").upsert({
@@ -140,6 +149,7 @@ export async function saveResource(input: {
     sort_order: input.sortOrder,
     ...(input.resortName !== undefined ? { resort_name: input.resortName } : {}),
     ...(input.fileSizeBytes !== undefined ? { file_size_bytes: input.fileSizeBytes } : {}),
+    ...(input.folderPath !== undefined ? { folder_path: input.folderPath } : {}),
     updated_at: new Date().toISOString()
   });
 
