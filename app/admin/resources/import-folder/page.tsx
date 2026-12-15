@@ -6,12 +6,11 @@ import "./resource-folder-import.css";
 
 export default async function ImportResourceFolderPage() {
   const resources = await listAdminResources();
-  return <section className="stack">
-    <div className="admin-page-header"><div className="admin-page-header__content">
+  return <section className="stack resource-import-page">
+    <header className="resource-import-heading">
+      <h1>Import document folder</h1>
       <Link href="/admin/resources" className="admin-back-link">Back to Resource Library</Link>
-      <h1 className="section-title">Import document folder</h1>
-      <p>Upload a complete folder of partner documents in three steps.</p>
-    </div></div>
+    </header>
     <ResourceFolderImporter existing={resources.map(({ title, folderPath }) => ({ title, folderPath }))} />
   </section>;
 }

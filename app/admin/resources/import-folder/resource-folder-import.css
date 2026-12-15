@@ -1,4 +1,9 @@
-.admin-body .resource-folder-import { max-width: 1100px; padding: 0; overflow: hidden; }
+.admin-body .admin-canvas:has(.resource-import-page) { width: 100%; max-width: none; }
+.admin-body .resource-import-page { width: 100%; min-width: 0; }
+.admin-body .resource-import-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; width: 100%; margin: 0; }
+.admin-body .resource-import-heading h1 { margin: 0; color: #173b39; line-height: 1.25; }
+.admin-body .resource-import-heading .admin-back-link { margin: 0; }
+.admin-body .resource-folder-import { width: 100%; max-width: none; padding: 0 !important; overflow: hidden; }
 .admin-body .rfi-section { padding: 26px 30px; border-bottom: 1px solid #e5e9e8; }
 .admin-body .rfi-section:last-child { border-bottom: 0; }
 .admin-body .rfi-section-title { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
@@ -47,6 +52,7 @@
 .admin-body .rfi-message { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: #285a51; font-size: 13px; line-height: 1.5; }
 .admin-body .rfi-message > svg { flex: none; }
 @media (max-width: 720px) {
+  .admin-body .resource-import-heading { align-items: flex-start; flex-direction: column; }
   .admin-body .rfi-section { padding: 20px 16px; }
   .admin-body .rfi-picker { flex-wrap: wrap; }
   .admin-body .rfi-picker > div { flex-basis: calc(100% - 44px); }
