@@ -111,15 +111,21 @@ test("document listing and ID lookup enforce session and partner assignments", a
 });
 
 test("public file routes download without a password while private IDs stay locked", async () => {
-  let signed = 0;
+  let signed = 0, streamed = 0, allowPrivate = false;
+  class ResponseResult {
+    body: any;
+    headers: any;
+    constructor(body: any, options: any) { this.body = body; this.headers = options.headers; }
+    static redirect(url: URL, options: any) { return { url: String(url), headers: options?.headers }; }
+  }
   const route = load("../app/partner/resources/[id]/route.ts", {
-    "next/server": { NextResponse: {
-      redirect: (url: URL, options: any) => ({ url: String(url), headers: options?.headers })
-    } },
+    "next/server": { NextResponse: ResponseResult },
     "@/lib/services/resource-service": {
-      getPublishedResource: async (id: string) => id === "public" ? { id, title: "Public guide", filePath: "files/public.pdf" } : null,
+      getPublishedResource: async (id: string) => id === "public" ? { id, title: "Public guide", filePath: "files/public.pdf", accessLevel: "public" }
+        : id === "private" && allowPrivate ? { id, title: "Private guide", filePath: "files/private.pdf", accessLevel: "partner" } : null,
       createProtectedResourceUrl: async () => { signed++; return "https://signed.example/public.pdf"; }
-    }
+    },
+    "@/lib/storage/resource-files": { streamPrivateResourceFile: async () => { streamed++; return { body: "secret bytes", headers: new Headers({ "Cache-Control": "private, no-store" }) }; } }
   }, { URL });
   const request = { url: "https://testing.example/partner/resources/public", nextUrl: new URL("https://testing.example/partner/resources/public?mode=download") };
   const publicResult = await route.GET(request, { params: Promise.resolve({ id: "public" }) });
@@ -127,6 +133,13 @@ test("public file routes download without a password while private IDs stay lock
   assert.equal(signed, 1);
   const privateResult = await route.GET(request, { params: Promise.resolve({ id: "private" }) });
   assert.match(privateResult.url, /access=required/);
+  assert.equal(signed, 1);
+  assert.equal(streamed, 0);
+  allowPrivate = true;
+  const unlocked = await route.GET(request, { params: Promise.resolve({ id: "private" }) });
+  assert.equal(unlocked.body, "secret bytes");
+  assert.equal(unlocked.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(streamed, 1);
   assert.equal(signed, 1);
 });
 
@@ -167,6 +180,32 @@ test("private file signing rejects public, external, signed and traversal URLs",
   assert.equal(calls[0][0], "partner-resources");
   assert.equal(calls[0][2], 60);
   assert.equal(calls[0][3].download, "Private guide");
+});
+
+test("private file stream keeps the storage credential and URL on the server", async () => {
+  const requests: any[] = [];
+  const files = load("../lib/storage/resource-files.ts", {
+    "server-only": {},
+    "@/lib/env": { env: { NEXT_PUBLIC_SUPABASE_URL: "https://test.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "server-secret" } },
+    "@/lib/storage/site-assets": {},
+    "@/lib/resource-folder-import": { documentContentType: () => "application/pdf" },
+    "@/lib/supabase/admin": {}
+  }, {
+    Headers,
+    fetch: async (url: string, options: any) => {
+      requests.push({ url, options });
+      return { ok: true, body: "pdf stream", headers: new Headers({ "content-length": "100" }) };
+    }
+  });
+  const file = await files.streamPrivateResourceFile("files/secret.pdf", "Secret offer.pdf", false);
+  assert.equal(file.body, "pdf stream");
+  assert.equal(requests[0].options.headers.Authorization, "Bearer server-secret");
+  assert.match(requests[0].url, /\/object\/authenticated\/partner-resources\/files\/secret\.pdf$/);
+  assert.equal(file.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(file.headers.get("Content-Disposition"), "inline; filename*=UTF-8''Secret%20offer.pdf");
+  assert.equal(file.headers.get("Content-Length"), "100");
+  await assert.rejects(files.streamPrivateResourceFile("../secret.pdf", "Secret offer.pdf", false));
+  assert.equal(requests.length, 1);
 });
 
 test("legacy documents move to private storage without changing resource IDs or permissions", async () => {

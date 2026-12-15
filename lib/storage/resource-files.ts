@@ -77,6 +77,33 @@ export async function signedResourceFile(value: string, download?: string) {
   return result.data.signedUrl;
 }
 
+export async function streamPrivateResourceFile(value: string, filename: string, download: boolean) {
+  const path = resourceStoragePath(value);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Resource storage is unavailable.");
+  const url = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/${RESOURCE_FILE_BUCKET}/${path}`;
+  const upstream = await fetch(url, {
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+    },
+    cache: "no-store"
+  });
+  if (!upstream.ok || !upstream.body) throw new Error("Document unavailable.");
+  const safeName = filename.replace(/[\r\n]/g, "").replace(/[\\/]/g, "_");
+  let contentType = "application/octet-stream";
+  try { contentType = documentContentType(safeName); } catch { /* Older resource types download safely. */ }
+  const headers = new Headers({
+    "Cache-Control": "private, no-store",
+    "Content-Type": contentType,
+    "Content-Disposition": `${download || contentType !== "application/pdf" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(safeName)}`,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer"
+  });
+  const length = upstream.headers.get("content-length");
+  if (length) headers.set("Content-Length", length);
+  return { body: upstream.body, headers };
+}
+
 export function legacyPublicResourcePath(value: string) {
   try {
     const url = new URL(value);

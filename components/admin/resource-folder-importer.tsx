@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, FileText, FolderOpen, LockKeyhole, UploadCloud } from "lucide-react";
+import { Check, FileText, FolderOpen, Globe2, LockKeyhole, UploadCloud } from "lucide-react";
 
 import { publicEnv } from "@/lib/public-env";
 import { parseDocumentRelativePath } from "@/lib/resource-folder-import";
@@ -20,6 +20,8 @@ type ImportRow = {
   error?: string;
   pendingPath?: string;
 };
+
+type AccessLevel = "public" | "partner";
 
 async function requestImport(body: Record<string, unknown>) {
   const response = await fetch("/api/admin/resources/folder-import", {
@@ -57,6 +59,8 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
   const [rejected, setRejected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [accessLevel, setAccessLevel] = useState<AccessLevel>("partner");
+  const [lockedAccessLevel, setLockedAccessLevel] = useState<AccessLevel | null>(null);
   const existingKeys = new Set(existing.map((item) => `${item.folderPath}/${item.title}`.toLocaleLowerCase()));
 
   function chooseFolder(event: ChangeEvent<HTMLInputElement>) {
@@ -84,6 +88,8 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
     setRows(next);
     setRejected(skipped);
     setMessage("");
+    setAccessLevel("partner");
+    setLockedAccessLevel(null);
   }
 
   function updateRow(index: number, changes: Partial<ImportRow>) {
@@ -92,6 +98,8 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
 
   async function importSelected() {
     if (busy) return;
+    const batchAccessLevel = lockedAccessLevel ?? accessLevel;
+    setLockedAccessLevel(batchAccessLevel);
     setBusy(true);
     setMessage("");
     let success = 0;
@@ -109,7 +117,7 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
           uploadedPath = signed.path;
           updateRow(index, { pendingPath: uploadedPath, progress: 100 });
         }
-        await requestImport({ mode: "attach", filename: row.filename, folderPath: row.folderPath, path: uploadedPath });
+        await requestImport({ mode: "attach", filename: row.filename, folderPath: row.folderPath, path: uploadedPath, accessLevel: batchAccessLevel });
         updateRow(index, { status: "uploaded", pendingPath: undefined, progress: 100, selected: false });
         success++;
       } catch (error) {
@@ -118,7 +126,7 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
       }
     }
     setBusy(false);
-    setMessage(`${success} document${success === 1 ? "" : "s"} published privately.${failed ? ` ${failed} failed; retry those rows.` : ""}`);
+    setMessage(`${success} document${success === 1 ? "" : "s"} published ${batchAccessLevel === "public" ? "publicly" : "privately"}.${failed ? ` ${failed} failed; retry those rows.` : ""}`);
     if (success) router.refresh();
   }
 
@@ -170,10 +178,20 @@ export function ResourceFolderImporter({ existing }: { existing: { title: string
     </div>}
 
     {rows.length > 0 && <div className="rfi-section rfi-finish">
-      <div className="rfi-section-title"><span className="rfi-step">3</span><div><h2>Publish to partners</h2><p>Documents appear in the same folders after a partner enters the resource password.</p></div></div>
-      <div className="rfi-privacy"><LockKeyhole size={19} aria-hidden="true" /><div><strong>Private · password required</strong><span>Available to all partners. Public visitors cannot view these offers.</span></div></div>
+      <div className="rfi-section-title"><span className="rfi-step">3</span><div><h2>Choose access and upload</h2><p>This choice applies to every selected document in this folder upload.</p></div></div>
+      <fieldset className="rfi-access" disabled={busy || lockedAccessLevel !== null}>
+        <legend>Folder visibility</legend>
+        <label className={`rfi-access-option${accessLevel === "partner" ? " is-selected" : ""}`}>
+          <input type="radio" name="folder-access" value="partner" checked={accessLevel === "partner"} onChange={() => setAccessLevel("partner")} />
+          <LockKeyhole size={18} aria-hidden="true" /><span><strong>Private</strong><small>Partners enter the Resource Library password.</small></span>
+        </label>
+        <label className={`rfi-access-option${accessLevel === "public" ? " is-selected" : ""}`}>
+          <input type="radio" name="folder-access" value="public" checked={accessLevel === "public"} onChange={() => setAccessLevel("public")} />
+          <Globe2 size={18} aria-hidden="true" /><span><strong>Public</strong><small>Anyone can find and download these documents without a password.</small></span>
+        </label>
+      </fieldset>
       <div className="rfi-actions"><button className="admin-btn admin-btn--primary" type="button" disabled={!ready || busy} onClick={() => void importSelected()}>
-        {busy ? "Uploading documents…" : <><UploadCloud size={17} aria-hidden="true" /> Upload {ready} document{ready === 1 ? "" : "s"}</>}
+        {busy ? "Uploading documents…" : <><UploadCloud size={17} aria-hidden="true" /> Upload {ready} {accessLevel === "public" ? "public" : "private"} document{ready === 1 ? "" : "s"}</>}
       </button>{completed > 0 && <Link className="admin-btn admin-btn--secondary" href="/admin/resources">View Resource Library</Link>}</div>
       {(busy || completed > 0) && <div className="rfi-progress" role="status" aria-live="polite"><span>{completed} of {progressTotal} uploaded</span>
         <div className="rfi-progress-track"><div style={{ width: `${progress}%` }} /></div></div>}

@@ -22,10 +22,10 @@ test("folder importer preserves nested folders and accepts common documents, not
   }
 });
 
-test("folder import requires admin, checks origin and storage, and publishes only private partner records", async () => {
+test("folder import requires admin and applies public or private access to nested documents", async () => {
   let authorized = false;
   let fileExists = false;
-  let duplicate: { file_path: string } | null = null;
+  let duplicate: { file_path: string; access_level: string } | null = null;
   const saved: any[] = [];
   const storage = { from: (bucket: string) => {
     assert.equal(bucket, "partner-resources");
@@ -55,18 +55,24 @@ test("folder import requires admin, checks origin and storage, and publishes onl
     url: "https://testing.example/api/admin/resources/folder-import",
     headers: new Headers({ origin }), json: async () => body
   });
-  const body = { mode: "attach", filename: "offer1.pdf", folderPath: "Resort Offers/Anantara", path: "files/random.pdf" };
+  const body = { mode: "attach", filename: "offer1.pdf", folderPath: "Resort Offers/Anantara/2027", path: "files/random.pdf", accessLevel: "partner" };
   assert.equal((await exports.POST(request(body))).status, 401);
   authorized = true;
   assert.equal((await exports.POST(request(body, "https://attacker.example"))).status, 403);
   assert.equal((await exports.POST(request({ ...body, folderPath: "Resort Offers/.." }))).status, 400);
+  assert.equal((await exports.POST(request({ ...body, accessLevel: "invalid" }))).status, 400);
+  assert.equal((await exports.POST(request({ ...body, accessLevel: undefined }))).status, 400);
   assert.equal((await exports.POST(request(body))).status, 400);
   fileExists = true;
-  duplicate = { file_path: "files/existing.pdf" };
+  duplicate = { file_path: "files/existing.pdf", access_level: "partner" };
   assert.equal((await exports.POST(request(body))).status, 409);
   duplicate = null;
   assert.equal((await exports.POST(request(body))).status, 200);
   assert.equal(saved.length, 1);
   assert.deepEqual([saved[0].folderPath, saved[0].accessLevel, saved[0].audienceType, saved[0].status, saved[0].fileSizeBytes],
-    ["Resort Offers/Anantara", "partner", "all_partners", "published", 2048]);
+    ["Resort Offers/Anantara/2027", "partner", "all_partners", "published", 2048]);
+  assert.equal((await exports.POST(request({ ...body, filename: "guide.pdf", folderPath: "Public Guides/Anantara", accessLevel: "public" }))).status, 200);
+  assert.equal(saved[1].accessLevel, "public");
+  duplicate = { file_path: "files/random.pdf", access_level: "partner" };
+  assert.equal((await exports.POST(request({ ...body, accessLevel: "public" }))).status, 409);
 });

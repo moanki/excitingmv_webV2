@@ -39,11 +39,16 @@
 .admin-body .rfi-unsupported { margin-top: 14px; color: #697a76; font-size: 12px; }
 .admin-body .rfi-unsupported summary { cursor: pointer; }
 .admin-body .rfi-unsupported li { margin: 4px 0; overflow-wrap: anywhere; }
-.admin-body .rfi-privacy { display: flex; gap: 12px; align-items: flex-start; padding: 15px 16px; border: 1px solid #d9e6e2; border-radius: 8px; background: #f6faf8; color: #1b5c53; }
-.admin-body .rfi-privacy > svg { flex: none; margin-top: 1px; }
-.admin-body .rfi-privacy > div { display: grid; gap: 3px; }
-.admin-body .rfi-privacy strong { font-size: 13px; }
-.admin-body .rfi-privacy span { color: #526e67; font-size: 12px; line-height: 1.5; }
+.admin-body .rfi-access { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
+.admin-body .rfi-access legend { margin-bottom: 10px; color: #284b47; font-size: 13px; font-weight: 650; }
+.admin-body .rfi-access-option { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 16px; border: 1px solid #dce6e3; border-radius: 8px; background: #fff; cursor: pointer; }
+.admin-body .rfi-access-option.is-selected { border-color: #29776d; background: #f6faf8; }
+.admin-body .rfi-access-option input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: #176e67; }
+.admin-body .rfi-access-option > svg { flex: none; margin-top: 1px; color: #28766f; }
+.admin-body .rfi-access-option span { display: grid; gap: 4px; min-width: 0; }
+.admin-body .rfi-access-option strong { color: #173b39; font-size: 13px; }
+.admin-body .rfi-access-option small { color: #526e67; font-size: 12px; line-height: 1.5; }
+.admin-body .rfi-access:disabled .rfi-access-option { cursor: default; }
 .admin-body .rfi-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .admin-body .rfi-actions .admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; text-decoration: none; }
 .admin-body .rfi-progress { display: grid; gap: 8px; max-width: 420px; margin-top: 18px; color: #526b65; font-size: 12px; }
@@ -61,4 +66,5 @@
   .admin-body .rfi-file { grid-template-columns: 20px 18px minmax(0, 1fr) 86px; gap: 8px; }
   .admin-body .rfi-file-size { display: none; }
   .admin-body .rfi-status { font-size: 11px; }
+  .admin-body .rfi-access { grid-template-columns: 1fr; }
 }

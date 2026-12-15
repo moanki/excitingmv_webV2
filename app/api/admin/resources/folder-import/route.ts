@@ -29,20 +29,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (body.mode !== "attach") return NextResponse.json({ ok: false, error: "Unsupported action." }, { status: 400 });
+    if (body.accessLevel !== "public" && body.accessLevel !== "partner") {
+      return NextResponse.json({ ok: false, error: "Choose public or private access." }, { status: 400 });
+    }
+    const accessLevel = body.accessLevel;
     const path = resourceStoragePath(String(body.path ?? ""));
     if (!path.endsWith(`.${filename.split(".").pop()!.toLowerCase()}`)) throw new Error("Uploaded file extension does not match the document.");
     const supabase = await ensurePrivateResourceBucket();
     const { data: file, error: fileError } = await supabase.storage.from(RESOURCE_FILE_BUCKET).info(path);
     if (fileError || !file || !file.size) throw new Error("The uploaded document was not found in private storage.");
-    const existing = await supabase.from("resources").select("id,file_path").eq("folder_path", folderPath).eq("title", filename).limit(1);
+    const existing = await supabase.from("resources").select("id,file_path,access_level").eq("folder_path", folderPath).eq("title", filename).limit(1);
     if (existing.error) throw existing.error;
     if (existing.data?.length) {
-      if (existing.data[0].file_path === path) return NextResponse.json({ ok: true, data: { filename, folderPath } });
+      if (existing.data[0].file_path === path && existing.data[0].access_level === accessLevel) return NextResponse.json({ ok: true, data: { filename, folderPath } });
       return NextResponse.json({ ok: false, error: "This folder already contains a document with that name." }, { status: 409 });
     }
     await saveResource({
       title: filename, description: "", filePath: path, resourceType,
-      audienceType: "all_partners", accessLevel: "partner", status: "published", sortOrder: 0,
+      audienceType: "all_partners", accessLevel, status: "published", sortOrder: 0,
       resortName: folderPath.includes("/") ? folderPath.split("/").at(-1) : "", folderPath, fileSizeBytes: file.size
     });
     revalidatePath("/admin/resources");
