@@ -27,14 +27,14 @@ const images = [
 ] as const;
 
 async function authorize() {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL !== projectUrl || process.env.NEXT_PUBLIC_APP_URL !== "https://excitingmv.com")
-    throw new Error("This import is restricted to production.");
   await requireAdminRole(["super_admin"]);
+  if (new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://invalid.example").hostname !== new URL(projectUrl).hostname)
+    throw new Error("This import is restricted to the production Supabase project.");
 }
 
 export async function GET() {
   try { await authorize(); }
-  catch { return new Response("Not found", { status: 404 }); }
+  catch (cause) { return new Response(cause instanceof Error ? cause.message : "Not found", { status: 403 }); }
   return new Response(`<html><body><h1>Import 12 upcoming resort images</h1><p>Uploads property-matched images to production storage and attaches them to the published and draft calendar.</p><form method="post"><button type="submit">Import images</button></form></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
