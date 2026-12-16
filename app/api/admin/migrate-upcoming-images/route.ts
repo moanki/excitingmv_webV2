@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { requireAdminRole } from "@/lib/auth/require-admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -21,9 +22,9 @@ const images = [
   ["mandarin", "mandarin-oriental-bolidhuffaru-render.jpg", "https://pvzqhnjxzwwbqohkqeeb.supabase.co/storage/v1/object/public/site-assets/upcoming/mandarin-oriental-bolidhuffaru-render.jpg", "38a61eb0bb94dc09681f2503c41bd8fbe9f57fa82432579882f13c9046bae2ce", "image/jpeg"],
   ["mondrian", "mondrian-hero.jpg", "https://mondrianhotels.com/wp-content/uploads/sites/34/2025/02/mondrian-maldives-hero-aerial-villas.jpg", "6c852fdcd6923ebdfec074d6c03fcf152f13587a3fa1c1402d850b3968b92bd3", "image/jpeg"],
   ["nammos", "nammos-aerial.jpg", "https://images.prismic.io/nammmoshotels/PuHGDhcNtbK3sZNs_Nammos-resort-Maldives-island-birds-eye-view.png?fm=jpg&q=80", "887a2a4c30e215e401052c57aa90e618990312618bbfd158ce0117aac15474d3", "image/jpeg"],
-  ["nobu", "nobu-maldives.jpg", "https://www.nobuhotels.com/content/uploads/2026/02/Maldives.jpg", "41378b7c5343fd72a4fd6ab7c21318a899fb1f70bd11ff3e6f701e4621ec1968", "image/jpeg"],
-  ["rosewood", "rosewood-ranfaru.jpg", "https://images.rosewoodhotels.com/is/image/rwhg/RW_Ranfaru_Interim_4x3_20230417:WIDE-LARGE-16-9", "a3113166674cb168bea8308ccde5b90452868e134f74c1047db59b832f0b2cba", "image/jpeg"],
-  ["ulifushi", "ulifushi-hero.jpg", "https://pvzqhnjxzwwbqohkqeeb.supabase.co/storage/v1/object/public/site-assets/upcoming/ulifushi-hero.jpg", "c7ae48dd6c22a5a32cc7bb826c5dc5a707eec4590e3a10287b387d0490a65d73", "image/jpeg"],
+  ["nobu", "nobu-maldives.jpg", "https://excitingmv.com/upcoming-import/nobu-maldives.jpg", "41378b7c5343fd72a4fd6ab7c21318a899fb1f70bd11ff3e6f701e4621ec1968", "image/jpeg"],
+  ["rosewood", "rosewood-ranfaru.jpg", "https://excitingmv.com/upcoming-import/rosewood-ranfaru.jpg", "a3113166674cb168bea8308ccde5b90452868e134f74c1047db59b832f0b2cba", "image/jpeg"],
+  ["ulifushi", "ulifushi-hero.jpg", "https://excitingmv.com/upcoming-import/ulifushi-hero.jpg", "c7ae48dd6c22a5a32cc7bb826c5dc5a707eec4590e3a10287b387d0490a65d73", "image/jpeg"],
 ] as const;
 
 async function authorize() {
@@ -59,7 +60,8 @@ export async function POST() {
       const hash = createHash("sha256").update(bytes).digest("hex");
       if (hash !== expectedHash) throw new Error(`${id} source changed. No setting was changed.`);
       const path = `${folder}/${name}`;
-      const upload = await supabase.storage.from(bucket).upload(path, bytes, { contentType, upsert: true, cacheControl: "31536000" });
+      const payload = id === "hyatt" ? await sharp(bytes).resize({ width: 1800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer() : bytes;
+      const upload = await supabase.storage.from(bucket).upload(path, payload, { contentType, upsert: true, cacheControl: "31536000" });
       if (upload.error) throw new Error(`${id} upload failed: ${upload.error.message}`);
       uploaded.set(id, `${projectUrl}/storage/v1/object/public/${bucket}/${path}`);
     }
