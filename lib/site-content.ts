@@ -7,6 +7,7 @@ import { newestAwardsFirst } from "@/lib/homepage-awards";
 import { defaultPolicies, normalizeSitePolicy, type PolicyId } from "@/lib/site-policies";
 import { defaultFooterSocialMedia, footerSocialMediaKey } from "@/lib/footer-social-media";
 import { defaultResourceLoginContent, resourceLoginKey, resourceLoginSchema } from "@/lib/resource-login-content";
+import { assertCurrentProjectStorageUrls } from "@/lib/storage/assert-current-project";
 
 function supabaseStorageUrl(path: string) {
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -1533,6 +1534,7 @@ export async function getMarketSettings(mode: "draft" | "published" = "published
 
 export async function saveSiteSettingDraft<T>(key: string, fallback: T, draftValue: T, publish = false) {
   await requireAdminRole(["super_admin", "admin", "content_manager"]);
+  assertCurrentProjectStorageUrls(draftValue);
   const supabase = createSupabaseAdminClient();
   const value: SiteSettingEnvelope<T> = {
     draft: draftValue,
@@ -1554,6 +1556,7 @@ export async function publishSiteSetting<T>(key: string, fallback: T) {
   await requireAdminRole(["super_admin", "admin", "content_manager"]);
   const supabase = createSupabaseAdminClient();
   const existing = await getSiteSetting<T>(key, fallback);
+  assertCurrentProjectStorageUrls(existing.draft);
   const value: SiteSettingEnvelope<T> = {
     draft: existing.draft,
     published: existing.draft,

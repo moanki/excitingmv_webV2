@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sampleResorts } from "@/lib/sample-data";
 import { normalizeRoomSizeLabel } from "@/lib/room-size-label";
 import { getHomepageFeaturedResortsSetting } from "@/lib/site-content";
+import { assertCurrentProjectStorageUrls } from "@/lib/storage/assert-current-project";
 import type { PublishStatus, ResortCuratedMoment, ResortRoomSummary, ResortSummary } from "@/lib/types";
 
 export type PropertyType = "resort" | "liveaboards" | "hotels";
@@ -1022,6 +1023,7 @@ export async function saveResort(input: {
   latitude?: number | null;
   longitude?: number | null;
 }) {
+  assertCurrentProjectStorageUrls([input.heroImageUrl, input.galleryMediaUrls, input.roomTypes.map((room) => room.photoUrl)]);
   const supabase = createSupabaseAdminClient();
   const now = new Date().toISOString();
   const propertyType = normalizePropertyType(input.propertyType);

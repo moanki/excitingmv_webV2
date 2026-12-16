@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { listAdminResorts, normalizePropertyType, type PropertyType, type ResortRecord, type ResortRoomRecord } from "@/lib/services/resort-service";
+import { assertCurrentProjectStorageUrls } from "@/lib/storage/assert-current-project";
 
 export type PhotoImportFileInput = {
   relativePath: string;
@@ -394,6 +395,7 @@ export async function previewPhotoImport(input: { propertyType?: PropertyType; f
 }
 
 export async function commitPhotoImport(input: PhotoImportCommitInput): Promise<PhotoImportCommitResult> {
+  assertCurrentProjectStorageUrls(input.uploadedItems.map((item) => item.publicUrl));
   const supabase = createSupabaseAdminClient();
   const safeRows = new Map(input.rows.filter((row) => row.safeForAutoImport && row.websiteResortId).map((row) => [row.id, row]));
   const uploaded: PhotoImportCommitResult["uploaded"] = [];

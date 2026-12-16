@@ -1,6 +1,7 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { UPCOMING_SETTING_KEY, upcomingPageSchema, type UpcomingPageContent } from "@/lib/upcoming-resorts";
+import { assertCurrentProjectStorageUrls } from "@/lib/storage/assert-current-project";
 
 export async function getUpcomingResorts(mode: "draft" | "published" = "published") {
   const { data, error } = await createSupabaseAdminClient().from("site_settings")
@@ -11,6 +12,7 @@ export async function getUpcomingResorts(mode: "draft" | "published" = "publishe
 }
 
 export async function saveUpcomingResorts(content: UpcomingPageContent, revision: string, publish: boolean) {
+  assertCurrentProjectStorageUrls(content);
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase.from("site_settings").select("value").eq("key", UPCOMING_SETTING_KEY).single();
   if (error || !data?.value) throw new Error("The calendar could not be loaded. Your edits have not been saved.");
