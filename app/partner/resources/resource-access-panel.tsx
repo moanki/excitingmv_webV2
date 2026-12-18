@@ -10,7 +10,7 @@ import type { ResourceRecord } from "@/lib/services/resource-service";
 import type { ResourceLoginContent } from "@/lib/resource-login-content";
 
 type DisplayResource = Pick<ResourceRecord, "id" | "title" | "description" | "resourceType" | "resortName" | "fileSizeBytes" | "updatedAt" | "folderPath">;
-type Props = { publicResources: DisplayResource[]; partnerResources: DisplayResource[]; hasAccess: boolean; content: ResourceLoginContent; contactUrl: string };
+type Props = { publicResources: DisplayResource[]; partnerResources: DisplayResource[]; partnerLinks: { id: string; label: string }[]; hasAccess: boolean; content: ResourceLoginContent; contactUrl: string };
 const initialState: ResourceUnlockState = { ok: false };
 
 function ResourceTable({ resources, total, content: c, emptyLabel }: { resources: DisplayResource[]; total: number; content: ResourceLoginContent; emptyLabel: string }) {
@@ -42,7 +42,7 @@ function ResourceTable({ resources, total, content: c, emptyLabel }: { resources
   </div>;
 }
 
-export function ResourceAccessPanel({ publicResources, partnerResources, hasAccess, content: c, contactUrl }: Props) {
+export function ResourceAccessPanel({ publicResources, partnerResources, partnerLinks, hasAccess, content: c, contactUrl }: Props) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(unlockResourcesAction, initialState);
   const [query, setQuery] = useState("");
@@ -66,6 +66,9 @@ export function ResourceAccessPanel({ publicResources, partnerResources, hasAcce
     <section className="rl-partner-section" aria-labelledby="rl-partner-title">
       <h2 className="rl-section-title" id="rl-partner-title">{c.libraryTitle}</h2>
       {hasAccess ? <><p className="rl-section-description">{c.libraryDescription}</p>
+        {partnerLinks.length > 0 && <nav className="rl-partner-links" aria-label="Partner links">
+          {partnerLinks.map((link) => <a key={link.id} href={`/partner/resources/links/${link.id}`} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
+        </nav>}
         <ResourceTable resources={filteredPartners} total={partnerResources.length} content={c} emptyLabel={c.emptyLabel} /></> : <>
         <p className="rl-section-description">Log in to see partner resources and documents.</p>
         <div className="rl-login">
