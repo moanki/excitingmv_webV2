@@ -13,7 +13,7 @@ export default async function AdminResourcesPage() {
   return (
     <section className="stack">
       {resources.length ? (
-        <><div className="admin-chip-row"><Link className="tbl-add" href="/admin/resources/links">Manage Partner Link Buttons</Link></div><ResourceLibraryTable resources={resources} /></>
+        <ResourceLibraryTable resources={resources} />
       ) : (
         <div className="empty-state">
           <strong>No resources uploaded yet.</strong>

@@ -19,7 +19,7 @@ export function ResourceLibraryTable({ resources }: { resources: ResourceRecord[
   return <div className="stack admin-list-page">
     <div className="table-toolbar">
       <div className="table-toolbar-left"><label className="tbl-search"><Search className="admin-icon" /><input type="search" aria-label="Search resources" placeholder="Search resources..." value={query} onChange={(event) => setQuery(event.target.value)} /></label><span className="tbl-count">{filtered.length} resources</span></div>
-      <div className="admin-chip-row"><Link className="tbl-add" href="/admin/resources/import-folder">Import Folder</Link><Link className="tbl-add" href="/admin/resources/new">+ Upload Resource</Link></div>
+      <div className="table-toolbar-right admin-chip-row"><Link className="tbl-add" href="/admin/resources/links">Manage Partner Link Buttons</Link><Link className="tbl-add" href="/admin/resources/import-folder">Import Folder</Link><Link className="tbl-add" href="/admin/resources/new">+ Upload Resource</Link></div>
     </div>
 
     <div className="admin-table-shell">
